@@ -1,5 +1,7 @@
-/** Shared loading / error / data-source indicators. */
+/** Shared loading / error / last-updated indicators. */
 import { useSeason } from '../lib/useSeason.js';
+import { updatedLabel } from '../lib/format.js';
+import { getNow } from '../lib/now.js';
 export function Loading({ label = 'Loading data' }) {
   return <p className="muted" role="status">{label}…</p>;
 }
@@ -18,17 +20,12 @@ export function LoadError({ onRetry }) {
   );
 }
 
-// Every page shows season data here, so the "still checking" state is read from the season resource.
-export function SourceNote({ data, liveLoading }) {
-  const season = useSeason();
+// "Updated 5:13 PM": the same wording on every page, whichever source (live feed or saved snapshot) the data came from.
+export function SourceNote({ data }) {
   if (!data) return null;
-  if (liveLoading === undefined) liveLoading = season.liveLoading;
-  const when = data.generatedAt ? new Date(data.generatedAt).toLocaleString() : 'unknown';
-  const checking = data.source !== 'live' && liveLoading;
   return (
     <p className="source-note">
-      {data.source === 'live' ? 'Live data' : 'Saved snapshot'} · updated {when}
-      {checking && ' · checking for newer results…'}
+      {data.generatedAt ? <time dateTime={data.generatedAt}>{updatedLabel(data.generatedAt, getNow())}</time> : 'Updated recently'}
     </p>
   );
 }

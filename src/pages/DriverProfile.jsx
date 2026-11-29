@@ -5,7 +5,7 @@ import { seasonStats, teammateHeadToHead, driverList, ageOn, nationalityFlag } f
 import { computeStandingsHistory, championClinch } from '../lib/standingsHistory.js';
 import { rankNewsForDriver } from '../lib/news.js';
 import { teamColor, teamShortName } from '../lib/teams.js';
-import { plural } from '../lib/format.js';
+import { plural, updatedLabel } from '../lib/format.js';
 import { useCareers, useNews } from '../lib/useSeason.js';
 import { getNow } from '../lib/now.js';
 import { SourceNote } from '../components/Status.jsx';
@@ -173,7 +173,7 @@ function Career({ driverId }) {
           </div>
         ))}
       </dl>
-      <p className="source-note">Career totals include 2026 so far. Updated {new Date(data.generatedAt).toLocaleDateString()}.</p>
+      <p className="source-note">Career totals include 2026 so far · {updatedLabel(data.generatedAt, getNow())}</p>
     </section>
   );
 }

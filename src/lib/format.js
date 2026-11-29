@@ -11,3 +11,16 @@ export const ordinal = (n) => {
 
 /** plural(1, 'driver') -> "1 driver"; plural(3, 'driver') -> "3 drivers". */
 export const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`;
+
+/**
+ * "Updated 5:13 PM" for today, "Updated Nov 28, 5:13 PM" for an earlier day. One wording on every
+ * page, whether the data came from the live feed or the saved snapshot.
+ */
+export function updatedLabel(when, now = new Date(), locale = undefined) {
+  const d = new Date(when);
+  if (Number.isNaN(d.getTime())) return 'Updated recently';
+  const time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  if (d.toDateString() === now.toDateString()) return `Updated ${time}`;
+  const date = d.toLocaleDateString(locale, { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }) });
+  return `Updated ${date}, ${time}`;
+}
