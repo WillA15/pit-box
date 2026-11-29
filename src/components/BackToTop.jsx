@@ -10,7 +10,7 @@ export default function BackToTop() {
   };
   return (
     <div className="back-to-top">
-      <button type="button" className="btn btn--primary btn--sm" onClick={toTop}>Back to top</button>
+      <button type="button" className="btn btn--outline btn--sm" onClick={toTop}>Back to top</button>
     </div>
   );
 }

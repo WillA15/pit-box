@@ -22,7 +22,7 @@ export default function GapMeter({ fight, nameOf, colorOf, title, raceName, link
       <div className="gap-meter__head">
         <div className="gap-meter__title">
           <h2 id={headingId}>{title}</h2>
-          {link && <Link className="btn btn--primary btn--sm gap-meter__link" to={link.to}>{link.label}</Link>}
+          {link && <Link className="btn btn--outline btn--sm gap-meter__link" to={link.to}>{link.label}</Link>}
         </div>
         {fight.decided ? (
           <span className="gap-meter__status is-decided">

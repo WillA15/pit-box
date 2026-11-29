@@ -17,15 +17,16 @@
 .hero__main { display: grid; gap: 10px; justify-items: start; }
 .hero__brand { color: var(--muted); }
 .hero__round { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font: 600 0.85rem/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); }
-.hero__race { margin: 0; font-style: italic; font-size: clamp(2rem, 5vw, 3.6rem); line-height: 1; }
+.hero__race { margin: 0; font-style: italic; font-size: clamp(1.75rem, 4.2vw, 3rem); line-height: 1; }
 .hero__venue { margin: 0 0 6px; color: var(--muted); font-size: 1.05rem; }
 .hero__actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 
 /* Title above the race details, so the right-hand side is all track. */
 .hero__title { order: -1; text-align: left; }
-.hero__title h1 { margin: 0; font-size: clamp(2.6rem, 7vw, 5rem); line-height: 0.95; }
+/* Kept small: the top bar already shows the logo, so the next race is the headline here. */
+.hero__title h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1; }
 .hero__title h1 span { color: var(--accent); }
-.hero__title p { margin: 6px 0 0; color: var(--muted); font-size: 1.05rem; }
+.hero__title p { margin: 4px 0 0; color: var(--muted); font-size: 0.95rem; }
 
 /* ---------- Photo-finish scene ----------
    The track is built as a horizontal strip and rotated into place. Hero.jsx measures the hero and

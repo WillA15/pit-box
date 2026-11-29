@@ -1,4 +1,6 @@
-.race-table-wrap { display: grid; gap: 12px; }
+.race-table-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+/* Mid widths (tablets, small laptops): the full table can be wider than its column, so it scrolls inside its own box instead of pushing the page sideways. */
+.race-table__scroll { overflow-x: auto; }
 .race-table { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-variant-numeric: tabular-nums; }
 .race-table th { text-align: left; font: 600 0.72rem/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 6px 8px; white-space: nowrap; }
 .race-table th button { all: unset; cursor: pointer; }

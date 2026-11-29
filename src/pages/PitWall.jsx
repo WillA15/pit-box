@@ -331,7 +331,7 @@ function TeamCard({ s, season, i }) {
                   <small>{season.drivers[c.driverId]?.familyName ?? c.driverId}</small>
                 </span>
                 <Link
-                  className="btn btn--primary btn--sm pw-cars__link"
+                  className="btn btn--sm pw-cars__link"
                   to={`/drivers/${c.driverId}`}
                   aria-label={`Profile: ${season.drivers[c.driverId]?.givenName ?? ''} ${season.drivers[c.driverId]?.familyName ?? c.driverId}`.trim()}
                 >

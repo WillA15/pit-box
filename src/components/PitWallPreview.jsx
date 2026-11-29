@@ -39,7 +39,7 @@ export default function PitWallPreview({ season, champions = {} }) {
     <div className="panel pwp" data-testid="pit-wall-preview">
       <div className="pwp__head">
         <h2>Your pit wall</h2>
-        <Link className="btn btn--primary btn--sm" to="/pit-wall">Open my pit wall</Link>
+        <Link className="btn btn--sm" to="/pit-wall">Open my pit wall</Link>
       </div>
       <ol className="pwp__list">
         {items.map((it, i) => (

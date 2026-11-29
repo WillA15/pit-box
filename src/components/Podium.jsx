@@ -16,7 +16,7 @@ export default function Podium({ season, race, championId = null }) {
     <section className="panel podium" aria-labelledby="podium-h">
       <div className="podium__head">
         <h2 id="podium-h">Latest podium</h2>
-        <Link className="btn btn--primary btn--sm" to={`/tracks/${race.round}`}>{race.name}</Link>
+        <Link className="btn btn--outline btn--sm" to={`/tracks/${race.round}`}>{race.name}</Link>
       </div>
       <ol className="podium__steps">
         {ORDER.map((p, i) => {

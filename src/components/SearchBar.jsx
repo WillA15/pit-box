@@ -38,7 +38,7 @@ export default function SearchBar({ id, label, placeholder, query, onChange, fou
           aria-describedby={statusId}
         />
         {searching && (
-          <button type="button" className="btn btn--primary btn--sm search-bar__clear" onClick={() => { onChange(''); input.current?.focus(); }}>
+          <button type="button" className="btn btn--sm search-bar__clear" onClick={() => { onChange(''); input.current?.focus(); }}>
             Clear
           </button>
         )}
