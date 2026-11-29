@@ -218,7 +218,7 @@ function News({ driver, teamName }) {
         ))}
       </ol>
       <p className="source-note">
-        Headlines link to the original articles. Sources: Autosport, Motorsport.com, BBC Sport, RaceFans and The Race.
+        Each story opens the original article. Sources: Autosport, Motorsport.com, BBC Sport, RaceFans and The Race.
         {news.source === 'snapshot' ? ' Showing saved stories (live feeds unavailable).' : ''}
       </p>
     </section>
