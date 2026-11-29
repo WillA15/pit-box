@@ -1,0 +1,6 @@
+.login { justify-items: center; }
+.login__panel { width: 100%; max-width: 420px; border-top: 4px solid var(--accent); }
+.login__title { font-size: clamp(2rem, 6vw, 2.6rem); margin: 0 0 6px; }
+.login__lede { margin: 0 0 18px; }
+.login__user { color: var(--text); overflow-wrap: anywhere; }
+.login__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }

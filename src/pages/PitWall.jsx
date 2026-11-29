@@ -1,8 +1,10 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSeason, useNews } from '../lib/useSeason.js';
 import { useBookmarks } from '../lib/useBookmarks.js';
+import { useAuth } from '../lib/useAuth.js';
 import { bookmarks } from '../lib/bookmarkStore.js';
 import { computeStandingsHistory } from '../lib/standingsHistory.js';
 import { driverSummary, teamSummary, pitWallNews } from '../lib/pitWall.js';
@@ -15,6 +17,7 @@ import { Loading, LoadError, SourceNote } from '../components/Status.jsx';
 import Countdown from '../components/Countdown.jsx';
 import FollowChip from '../components/FollowChip.jsx';
 import FollowStar from '../components/FollowStar.jsx';
+import { PreviewNote } from '../components/AuthForm.jsx';
 import { ordinal } from '../lib/format.js';
 import './PitWall.css';
 
@@ -32,20 +35,72 @@ const ago = (iso, now) => {
 
 export default function PitWall() {
   const { data: season, error, loading } = useSeason();
+  const { user } = useAuth();
   return (
     <section className="page">
       <div className="page-head">
         <h1>My Pit Wall</h1>
         <SourceNote data={season} />
       </div>
-      {loading && <Loading />}
-      {error && <LoadError error={error} />}
-      {season && <PitWallBody season={season} />}
+      {!user ? <LoginGate /> : (
+        <>
+          {loading && <Loading />}
+          {error && <LoadError error={error} />}
+          {season && <PitWallBody season={season} user={user} />}
+        </>
+      )}
     </section>
   );
 }
 
-function PitWallBody({ season }) {
+/**
+ * Logged out: a pop-up over a faded outline of the page, explaining the pit wall, with
+ * Log in and Sign up. The top bar stays usable, so it isn't a trap.
+ */
+function LoginGate() {
+  const { pathname } = useLocation();
+  const next = encodeURIComponent(pathname);
+  return (
+    <>
+      <div className="pw-ghost" aria-hidden="true">
+        <div className="pw-ghost__bar" />
+        <div className="pw-ghost__grid"><div /><div /><div /></div>
+        <div className="pw-ghost__panel" />
+      </div>
+      {createPortal(
+        <div className="pw-gate">
+          <motion.div
+            className="pw-gate__box"
+            role="dialog"
+            aria-labelledby="pw-gate-title"
+            aria-describedby="pw-gate-text"
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+          >
+            <span className="tag">My Pit Wall</span>
+            <h2 id="pw-gate-title">Your race weekend, your way</h2>
+            <div id="pw-gate-text" className="pw-gate__text">
+              <p>
+                My Pit Wall is your own dashboard. Follow the drivers and teams you care about and see their
+                standings, recent results, points race and news together, with a countdown to the next race.
+              </p>
+              <p className="muted">Log in to see your saved drivers and teams, or sign up to start your own.</p>
+            </div>
+            <div className="pw-gate__actions">
+              <Link className="btn btn--primary" to={`/login?next=${next}`}>Log in</Link>
+              <Link className="btn" to={`/login?mode=signup&next=${next}`}>Sign up</Link>
+            </div>
+            <PreviewNote />
+          </motion.div>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
+function PitWallBody({ season, user }) {
   const bm = useBookmarks();
   const history = useMemo(() => computeStandingsHistory(season.races), [season]);
   const now = getNow();
@@ -118,7 +173,7 @@ function PitWallBody({ season }) {
       )}
 
       <YourNews season={season} follows={{ drivers: bm.drivers, teams: bm.teams }} />
-      <p className="source-note">Your follows are saved on this device. Signing in to keep them everywhere is coming later.</p>
+      <p className="source-note">Logged in as {user}. Accounts are a preview for now, so your follows are saved on this device.</p>
     </>
   );
 }

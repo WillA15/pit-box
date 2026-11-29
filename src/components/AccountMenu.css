@@ -1,0 +1,20 @@
+/* LOGIN / username at the far right of the top bar, with its drop-down box. */
+.account { position: relative; margin-left: auto; }
+.account__button.tab { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; text-transform: uppercase; }
+.account__button.is-open { color: var(--text); }
+.account__name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; }
+.account__caret { width: 7px; height: 7px; margin-top: -3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform 0.15s; }
+.account__button.is-open .account__caret { margin-top: 3px; transform: rotate(-135deg); }
+.account__box {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 6; width: 300px; padding: 16px;
+  background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+.account__title { margin: 0 0 12px; font-size: 1.3rem; font-style: italic; }
+.account__signed-in { display: grid; gap: 10px; }
+.account__who { margin: 0 0 2px; overflow-wrap: anywhere; }
+
+/* Phones: the account lives in the menu instead. */
+@media (max-width: 720px) {
+  .account { display: none; }
+}

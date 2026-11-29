@@ -6,6 +6,8 @@ import { pageTitle } from '../lib/pageTitle.js';
 import BackButton from './BackButton.jsx';
 import Logo from './Logo.jsx';
 import BackToTop from './BackToTop.jsx';
+import AccountMenu from './AccountMenu.jsx';
+import { useAuth } from '../lib/useAuth.js';
 import './Layout.css';
 
 const TABS = [
@@ -19,6 +21,7 @@ const TABS = [
 export default function Layout() {
   const { pathname } = useLocation();
   const { data: season } = useSeason();
+  const { user, logOut } = useAuth();
   const mainRef = useRef(null);
   const firstLoad = useRef(true);
   const headerRef = useRef(null);
@@ -86,8 +89,19 @@ export default function Layout() {
                   </NavLink>
                 </li>
               ))}
+              {/* Phones only: the account, which sits at the far right of the bar on wider screens. */}
+              <li className="tabs__account">
+                {user ? (
+                  <button type="button" className="tab" onClick={() => { logOut(); setMenuFor(null); }}>
+                    Log out <span className="tabs__user">{user}</span>
+                  </button>
+                ) : (
+                  <NavLink to={`/login?next=${encodeURIComponent(pathname)}`} className={({ isActive }) => `tab${isActive ? ' tab--active' : ''}`}>Login</NavLink>
+                )}
+              </li>
             </ul>
           </nav>
+          <AccountMenu />
         </div>
       </header>
       <main id="main" className="wrap" ref={mainRef} tabIndex={-1}>

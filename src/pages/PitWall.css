@@ -66,3 +66,27 @@ a.pw-card__name:hover { color: var(--accent-text); }
 .pw-card--link:hover .pw-card__name { color: var(--accent-text); }
 .pw-card--link:has(.pw-card__name--card:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pw-card__name--card:focus-visible { outline: none; }
+
+/* Logged out: a faded outline of the page behind the log-in pop-up. */
+.pw-ghost { display: grid; gap: 16px; opacity: 0.35; filter: blur(1px); pointer-events: none; user-select: none; }
+.pw-ghost > div, .pw-ghost__grid > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.pw-ghost__bar { height: 56px; }
+.pw-ghost__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; background: none !important; border: 0 !important; }
+.pw-ghost__grid > div { height: 210px; border-top: 4px solid var(--accent); }
+.pw-ghost__panel { height: 260px; }
+/* Covers the page under the (sticky) top bar, which stays usable. */
+.pw-gate {
+  position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 76px 16px 24px; overflow-y: auto;
+  background: color-mix(in srgb, var(--bg) 60%, transparent); backdrop-filter: blur(3px);
+}
+.pw-gate__box {
+  width: 100%; max-width: 460px; display: grid; gap: 12px; justify-items: start; padding: 24px;
+  background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: var(--radius);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+.pw-gate__box h2 { margin: 0; font-style: italic; font-size: clamp(1.5rem, 5vw, 1.9rem); }
+.pw-gate__text p { margin: 0 0 8px; }
+.pw-gate__text p:last-child { margin: 0; }
+.pw-gate__actions { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 4px; }
+.pw-gate__actions .btn { flex: 1; min-width: 120px; }
+.pw-gate__box .auth-note { width: 100%; }

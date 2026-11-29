@@ -4,16 +4,20 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort());
 });
 
+// Logged in as a test account that follows these drivers and teams.
 const follow = (page, drivers = [], teams = []) =>
   // Only seed once, so changes made during the test survive later navigations.
   page.addInitScript(([d, t]) => {
     if (!sessionStorage.getItem('seeded')) {
-      localStorage.setItem('pitbox.bookmarks.v1', JSON.stringify({ drivers: d, teams: t }));
+      localStorage.setItem('pitbox.accounts.v1', JSON.stringify(['tester']));
+      localStorage.setItem('pitbox.session.v1', JSON.stringify({ username: 'tester' }));
+      localStorage.setItem('pitbox.bookmarks.v1:tester', JSON.stringify({ drivers: d, teams: t }));
       sessionStorage.setItem('seeded', '1');
     }
   }, [drivers, teams]);
 
 test('empty pit wall invites you to follow, and quick-pick builds it', async ({ page }) => {
+  await follow(page);
   await page.goto('/pit-wall');
   await expect(page.getByRole('heading', { name: 'Build your pit wall' })).toBeVisible();
   await page.getByRole('button', { name: 'Verstappen', exact: true }).click();

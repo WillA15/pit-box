@@ -6,6 +6,7 @@ const STATIC = {
   '/tracks': 'Tracks',
   '/drivers': 'Drivers',
   '/pit-wall': 'My Pit Wall',
+  '/login': 'Log in',
 };
 
 export function pageTitle(pathname, season) {

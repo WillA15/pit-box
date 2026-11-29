@@ -1,0 +1,24 @@
+/* Log in / sign up form (top-bar box and the /login page). */
+.auth-form { display: grid; gap: 12px; }
+.auth-form__field { display: grid; gap: 5px; }
+.auth-form__field label { font: 600 0.75rem/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.auth-form__field small { font-size: 0.78rem; }
+.auth-form input {
+  min-height: 44px; padding: 10px 12px; width: 100%;
+  background: var(--bg); color: var(--text); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 4px;
+  font: 500 1rem var(--font-body);
+}
+.auth-form input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.auth-form input[aria-invalid='true'] { border-color: var(--bad); border-left-color: var(--bad); }
+.auth-form__error { margin: 0; min-height: 0; font-size: 0.85rem; color: var(--bad); }
+.auth-form__error:empty { display: none; }
+.auth-form__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.auth-form__actions .btn { flex: 1; }
+.auth-form__actions .btn[disabled] { opacity: 0.6; cursor: progress; }
+.auth-form--compact { gap: 10px; }
+/* Small "accounts aren't really saved yet" note on every log in / sign up form. */
+.auth-note {
+  margin: 0; padding: 8px 10px; font-size: 0.78rem; line-height: 1.4; color: var(--muted);
+  background: color-mix(in srgb, var(--sprint) 8%, transparent); border-left: 3px solid var(--sprint); border-radius: 3px;
+}
+.auth-note b { color: var(--sprint); font-weight: 600; }

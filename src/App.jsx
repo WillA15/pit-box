@@ -7,6 +7,7 @@ import Tracks from './pages/Tracks.jsx';
 import TrackDetail from './pages/TrackDetail.jsx';
 import Drivers from './pages/Drivers.jsx';
 import PitWall from './pages/PitWall.jsx';
+import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="drivers" element={<Drivers />} />
         <Route path="drivers/:driverId" element={<Drivers />} />
         <Route path="pit-wall" element={<PitWall />} />
+        <Route path="login" element={<Login />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
