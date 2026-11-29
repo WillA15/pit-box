@@ -106,7 +106,7 @@ function ScheduleSection({ id, title, races, season, now, next }) {
         <div className="schedule-section__more">
           <button
             type="button"
-            className="btn btn--sm"
+            className="btn btn--outline btn--sm"
             aria-expanded={open}
             aria-controls={listId}
             aria-describedby={headingId}
@@ -177,7 +177,7 @@ function NextUp({ race, now }) {
         <Countdown to={nextSession.start} label={`${nextSession.name} in`} />
         <div className="next-up__actions">
           <Link className="btn btn--primary" to={`/tracks/${race.round}`}>Track guide</Link>
-          <button type="button" className="btn" onClick={() => downloadICS(`f1-2026-round-${race.round}.ics`, buildICS([race], { sessions: 'all' }))}>
+          <button type="button" className="btn btn--outline" onClick={() => downloadICS(`f1-2026-round-${race.round}.ics`, buildICS([race], { sessions: 'all' }))}>
             <Icon name="calendar" size={16} /> Add weekend
           </button>
         </div>
