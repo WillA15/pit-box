@@ -37,12 +37,19 @@ npm run build      # production build into dist/
 ```
 
 ## Refresh the snapshot after a race
+A GitHub Actions workflow (`.github/workflows/snapshot.yml`) checks every 6 hours for new race or
+sprint results. When it finds some, it rebuilds the snapshot and pushes it to `main`, which redeploys
+the site. You can also start it with the "Run workflow" button on the Actions tab.
+
+To refresh by hand instead:
+
 ```bash
 npm run snapshot           # whole season
 npm run snapshot -- 20     # season plus only round 20
 npm run snapshot -- news   # only the news archive
 ```
-Check that `public/data/races/N.json` exists for every finished round, then deploy.
+After a manual refresh, check that `public/data/races/N.json` exists for every finished round, then
+deploy.
 
 ## Preview a different date
 Add `?now=` with a date to any page to see the site as it would look then, for example
@@ -53,7 +60,8 @@ Vite, React, React Router, Framer Motion and Recharts. Serverless functions in `
 fetch and cache the data.
 
 ## Known limitations
-- The snapshot is refreshed by hand, so it can be a race behind until someone runs the command above.
+- The snapshot is refreshed on a schedule, so it can be a few hours or more behind new results until
+  the next successful run.
 - A race that has no snapshot file shows "Loading" until the live request finishes, which can take several seconds.
 - Tyre and stint data comes from OpenF1 and can be missing or incomplete for some races.
 - News depends on the outlets' public feeds, so a feed that is down is simply skipped.
