@@ -1,6 +1,6 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSeason, useNews } from '../lib/useSeason.js';
 import { useBookmarks } from '../lib/useBookmarks.js';
@@ -19,6 +19,7 @@ import FollowChip from '../components/FollowChip.jsx';
 import FollowStar from '../components/FollowStar.jsx';
 import { PreviewNote } from '../components/AuthForm.jsx';
 import { ordinal } from '../lib/format.js';
+import '../components/LoginPrompt.css';
 import './PitWall.css';
 
 // The chart library is big, so it loads only when this page needs it.
@@ -59,7 +60,18 @@ export default function PitWall() {
  */
 function LoginGate() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const next = encodeURIComponent(pathname);
+  // "Not now" (or Escape) goes back to the page they came from, or home if they landed here directly.
+  const leave = () => {
+    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
+    else navigate('/', { replace: true });
+  };
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') leave(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  });
   return (
     <>
       <div className="pw-ghost" aria-hidden="true">
@@ -92,6 +104,7 @@ function LoginGate() {
               <Link className="btn" to={`/login?mode=signup&next=${next}`}>Sign up</Link>
             </div>
             <PreviewNote />
+            <button type="button" className="pw-gate__later" onClick={leave}>Not now</button>
           </motion.div>
         </div>,
         document.body,

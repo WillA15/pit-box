@@ -7,6 +7,7 @@ import BackButton from './BackButton.jsx';
 import Logo from './Logo.jsx';
 import BackToTop from './BackToTop.jsx';
 import AccountMenu from './AccountMenu.jsx';
+import LoginPrompt from './LoginPrompt.jsx';
 import { useAuth } from '../lib/useAuth.js';
 import './Layout.css';
 
@@ -111,6 +112,7 @@ export default function Layout() {
           <Outlet />
         </motion.div>
         <BackToTop />
+        <LoginPrompt />
       </main>
       <footer className="site-footer">
         <div className="wrap">
