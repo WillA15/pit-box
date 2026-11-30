@@ -38,8 +38,8 @@ export default function Hero({ season, race }) {
               <p className="hero__venue">{race.circuitName} · {race.locality}</p>
               <Countdown to={race.start} label="Lights out in" />
               <div className="hero__actions">
-                <Link className="btn btn--primary" to={`/tracks/${race.round}`}>Track guide</Link>
-                <Link className="btn btn--outline" to="/schedule">Full schedule</Link>
+                <Link className="btn btn--primary" to="/schedule">Schedule</Link>
+                <Link className="btn btn--outline" to={`/tracks/${race.round}`}>Track Guide</Link>
               </div>
             </>
           ) : (

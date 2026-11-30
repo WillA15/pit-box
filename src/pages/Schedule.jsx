@@ -176,10 +176,10 @@ function NextUp({ race, now }) {
       <div className="next-up__side">
         <Countdown to={nextSession.start} label={`${nextSession.name} in`} />
         <div className="next-up__actions">
-          <Link className="btn btn--primary" to={`/tracks/${race.round}`}>Track guide</Link>
-          <button type="button" className="btn btn--outline" onClick={() => downloadICS(`f1-2026-round-${race.round}.ics`, buildICS([race], { sessions: 'all' }))}>
+          <button type="button" className="btn btn--primary" onClick={() => downloadICS(`f1-2026-round-${race.round}.ics`, buildICS([race], { sessions: 'all' }))}>
             <Icon name="calendar" size={16} /> Add weekend
           </button>
+          <Link className="btn btn--outline" to={`/tracks/${race.round}`}>Track Guide</Link>
         </div>
       </div>
     </motion.div>
