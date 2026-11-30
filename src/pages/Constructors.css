@@ -1,0 +1,80 @@
+/* Constructors: team grid and team profile. Shares the hero, stat tiles and head-to-head styles in Drivers.css. */
+
+.driver-link { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--team, var(--accent)) 70%, transparent); text-underline-offset: 3px; }
+.driver-link:hover, .driver-link:focus-visible { color: color-mix(in srgb, var(--team, var(--accent)) 70%, #fff); text-decoration-thickness: 2px; }
+
+.team-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.team-grid > li { display: grid; }
+.team-card {
+  position: relative; display: grid; align-content: start; gap: 10px; padding: 14px 14px 12px; min-height: 170px; overflow: hidden;
+  border-radius: var(--radius); border: 1px solid var(--line); border-top: 4px solid var(--team);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--team) 22%, var(--surface)) 0%, var(--surface) 65%);
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.team-card:hover, .team-card:focus-within { transform: translateY(-3px); box-shadow: 0 10px 28px -12px var(--team); }
+.team-card:focus-within:has(.team-card__link:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .team-card:hover, .team-card:focus-within { transform: none; } }
+.team-card__head { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; }
+.team-card__name { display: grid; gap: 3px; min-width: 0; }
+.team-card__name h2 { margin: 0; font: italic 800 1.45rem/1 var(--font-head); text-transform: uppercase; letter-spacing: 0; }
+.team-card__name small { font-size: 0.8rem; }
+.team-card__link { text-decoration: none; }
+.team-card__link:focus-visible { outline: none; }
+/* The team name link stretches over the whole card. */
+.team-card__link::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+.team-card__star, .team-card__drivers a, .team-card__past a { position: relative; z-index: 1; }
+.team-card__star { align-self: start; }
+.team-card__pts { margin: 0; display: flex; gap: 10px; align-items: baseline; font: 600 0.9rem/1 var(--font-head); }
+.team-card__pts b { font-size: 1.1rem; }
+.team-card__drivers { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.9rem; }
+.team-card__drivers li { display: flex; justify-content: space-between; gap: 8px; padding-top: 4px; border-top: 1px solid var(--line); }
+.team-card__drivers li span { position: relative; z-index: 1; font-size: 0.82rem; }
+.team-card__past { margin: 0; font-size: 0.78rem; }
+
+.team__id { display: flex; gap: 18px; align-items: center; }
+.team__id h1 { text-transform: uppercase; }
+.team__lineup { margin-top: 6px !important; font-weight: 600; }
+
+.lineup { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.lineup__name { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font: 800 1.1rem/1.1 var(--font-head); text-transform: uppercase; }
+.lineup__num { font-style: italic; color: var(--team); min-width: 1.6em; }
+.lineup__name .tag { font-size: 0.65rem; }
+.lineup__pts { margin-left: auto; font-variant-numeric: tabular-nums; }
+.lineup__bar { height: 8px; margin-top: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.lineup__bar span { display: block; height: 100%; border-radius: inherit; }
+.lineup__meta { margin: 6px 0 0; font-size: 0.8rem; }
+
+/* minmax(0, 1fr) keeps the wide table scrolling inside its box instead of widening the page on phones. */
+.team-results-wrap { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.team-results__scroll { overflow-x: auto; }
+.team-results { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.team-results th { text-align: left; font: 600 0.72rem/1 var(--font-head); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 6px 8px; white-space: nowrap; }
+.team-results td { background: var(--surface); padding: 8px; vertical-align: middle; white-space: nowrap; }
+.team-results tbody tr:nth-child(even) td { background: var(--surface-raised); }
+.team-results td:first-child { border-left: 3px solid var(--team); }
+.team-results__rd { color: var(--muted); font-weight: 600; }
+.team-results__cars { display: flex; gap: 6px; flex-wrap: wrap; }
+.team-results__car { display: inline-flex; gap: 6px; align-items: baseline; padding: 2px 8px; border-radius: 3px; background: var(--bg); font: 600 0.85rem/1.4 var(--font-head); }
+.team-results__car.is-podium { box-shadow: inset 0 0 0 1px var(--gold, #e8b923); }
+.team-results__car.is-out { color: var(--muted); }
+.team-results__pts { position: relative; display: flex; align-items: center; min-width: 90px; height: 20px; }
+.team-results__bar { position: absolute; left: 0; top: 2px; bottom: 2px; background: color-mix(in srgb, var(--team) 45%, transparent); border-radius: 2px; }
+.team-results__pts > span:last-child { position: relative; padding-left: 6px; font-weight: 600; }
+.team-results__total { font-weight: 700; }
+/* Each row opens its race's track page: it lifts on hover and the race name turns red, like the standings rows. */
+.team-results__row { cursor: pointer; transition: transform 0.18s ease-out, filter 0.18s ease-out; }
+.team-results__row:hover, .team-results__row:focus-within { transform: translateY(-3px); filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.55)); }
+.team-results__gp a { text-decoration: none; font-weight: 600; transition: color 0.18s ease-out; }
+.team-results__gp a:focus-visible { outline: none; }
+.team-results__row:hover .team-results__gp a, .team-results__row:focus-within .team-results__gp a { color: var(--accent-text); }
+@media (prefers-reduced-motion: reduce) { .team-results__row:hover, .team-results__row:focus-within { transform: none; } }
+
+@media (max-width: 860px) {
+  .team__id { align-items: flex-start; }
+}
+@media (max-width: 520px) {
+  .team__id { flex-direction: column; }
+  .team-grid { grid-template-columns: 1fr; }
+}
+.tag--link { text-decoration: none; transition: border-color 0.18s, color 0.18s; }
+.tag--link:hover, .tag--link:focus-visible { border-color: var(--team, var(--text)); color: var(--text); }

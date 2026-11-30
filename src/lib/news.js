@@ -150,3 +150,8 @@ export function mergeArchive(archive = [], fresh = [], { now = new Date(), days 
   for (const it of [...fresh, ...archive]) if (!byLink.has(it.link) && Date.parse(it.date) >= cutoff) byLink.set(it.link, it);
   return [...byLink.values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }
+
+/** Top stories for a team: the same ranking as drivers, matched on how the press names the team. */
+export function rankNewsForTeam(items, teamName, { now = new Date(), limit = 3 } = {}) {
+  return rankNewsForDriver(items, { familyName: teamName, givenName: '' }, { now, limit });
+}

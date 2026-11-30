@@ -16,6 +16,7 @@ const TABS = [
   { to: '/schedule', label: 'Schedule' },
   { to: '/tracks', label: 'Tracks' },
   { to: '/drivers', label: 'Drivers' },
+  { to: '/constructors', label: 'Constructors' },
   { to: '/pit-wall', label: 'My Pit Wall' },
 ];
 

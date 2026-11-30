@@ -1,3 +1,5 @@
+import { teamShortName } from './teams.js';
+
 // Browser tab title for each route, e.g. "Standings · Pit Box".
 const SITE = 'Pit Box';
 const STATIC = {
@@ -5,6 +7,7 @@ const STATIC = {
   '/schedule': 'Schedule',
   '/tracks': 'Tracks',
   '/drivers': 'Drivers',
+  '/constructors': 'Constructors',
   '/pit-wall': 'My Pit Wall',
   '/login': 'Log in',
 };
@@ -25,6 +28,12 @@ export function pageTitle(pathname, season) {
   if (driver) {
     const d = season?.drivers?.[driver[1]];
     return d ? `${d.givenName} ${d.familyName} · ${SITE}` : `Drivers · ${SITE}`;
+  }
+
+  const team = path.match(/^\/constructors\/([^/]+)$/);
+  if (team) {
+    const c = season?.constructors?.[team[1]];
+    return c ? `${teamShortName(c.id, c.name)} · ${SITE}` : `Constructors · ${SITE}`;
   }
 
   return `Page not found · ${SITE}`;

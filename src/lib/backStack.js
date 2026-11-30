@@ -1,5 +1,6 @@
 // Tracks in-app navigation so a Back button knows where "back" goes, and whether there's
 // anywhere to go back to inside Pit Box (it never sends people off-site).
+import { teamShortName } from './teams.js';
 
 /**
  * Pure reducer. state = { entries: [{ key, path }], index }.
@@ -40,6 +41,7 @@ const SECTIONS = {
   schedule: 'Schedule',
   tracks: 'Tracks',
   drivers: 'Drivers',
+  constructors: 'Constructors',
   'pit-wall': 'My Pit Wall',
 };
 
@@ -52,6 +54,10 @@ export function labelForPath(path, season) {
   if (section === 'drivers' && id) {
     const d = season?.drivers[id];
     return d ? `${d.givenName} ${d.familyName}` : 'Driver';
+  }
+  if (section === 'constructors' && id) {
+    const c = season?.constructors[id];
+    return c ? teamShortName(c.id, c.name) : 'Team';
   }
   return SECTIONS[section] ?? 'previous page';
 }

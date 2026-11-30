@@ -6,6 +6,7 @@ import Schedule from './pages/Schedule.jsx';
 import Tracks from './pages/Tracks.jsx';
 import TrackDetail from './pages/TrackDetail.jsx';
 import Drivers from './pages/Drivers.jsx';
+import Constructors from './pages/Constructors.jsx';
 import PitWall from './pages/PitWall.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -21,6 +22,8 @@ export default function App() {
         <Route path="tracks/:round" element={<TrackDetail />} />
         <Route path="drivers" element={<Drivers />} />
         <Route path="drivers/:driverId" element={<Drivers />} />
+        <Route path="constructors" element={<Constructors />} />
+        <Route path="constructors/:teamId" element={<Constructors />} />
         <Route path="pit-wall" element={<PitWall />} />
         <Route path="login" element={<Login />} />
         <Route path="*" element={<NotFound />} />
