@@ -12,8 +12,8 @@ export default function Privacy() {
         <h2>Signing in with Google</h2>
         <p>
           Logging in is optional and only needed for My Pit Wall. When you sign in, Google confirms who you are
-          and Pit Box keeps just two things: your <b>first name</b> (shown in the top bar) and your
-          <b> Google account ID</b> (a number that keeps your follows separate from anyone else's on the same browser).
+          and Pit Box keeps just two things about you: your <b>first name</b> (shown in the top bar) and your
+          <b> Google account ID</b> (a number that ties your follows to your account).
         </p>
         <p>
           Pit Box never sees your password and does not keep your email address, profile picture or any other
@@ -22,15 +22,19 @@ export default function Privacy() {
 
         <h2>Where it's stored</h2>
         <p>
-          Your name, account ID and the drivers and teams you follow are saved only in your own browser
-          (local storage). They are not sent to or kept on a Pit Box server, and nothing is sold or shared.
-          The sign-in check passes your Google token to Google once to confirm it, and nothing from it is stored.
+          Your name, account ID and follows are saved in your browser (local storage). So that your pit wall
+          is the same on every device, Pit Box also keeps your <b>account ID and the drivers and teams you
+          follow</b> in its database (Upstash, through Vercel), along with a random sign-in code for each device
+          you're signed in on. Your name and email are not stored there. Nothing is sold or shared.
+        </p>
+        <p>
+          The sign-in check passes your Google token to Google once to confirm it; the token itself isn't kept.
         </p>
 
         <h2>Removing it</h2>
         <p>
-          Log out to remove your name and account ID from this browser. Clearing this site's data in your browser
-          removes your follows too. You can also remove Pit Box's access at any time from your Google account's
+          Log out to remove your name and account ID from this browser and end that device's sign-in. Unfollow
+          everyone (Clear all on My Pit Wall) to empty the list saved to your account. You can also remove Pit Box's access at any time from your Google account's
           security settings, under third-party apps.
         </p>
 

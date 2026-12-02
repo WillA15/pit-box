@@ -14,6 +14,8 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/800.css';
 import '@fontsource/barlow-condensed/800-italic.css';
 import './styles/global.css';
+// Keeps a signed-in account's follows the same on every device.
+import './lib/followSync.js';
 
 // Windows has no flag emoji; this loads a small flags-only font (bundled locally) only when needed.
 polyfillCountryFlagEmojis('Twemoji Country Flags', flagFontUrl);

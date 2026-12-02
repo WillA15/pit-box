@@ -10,7 +10,7 @@ export function PreviewNote({ className = '' }) {
   return (
     <p className={`auth-note ${className}`.trim()}>
       <b>Google accounts only.</b> Pit Box only keeps your first name and an account ID, never your
-      email or password. The drivers and teams you follow are saved in this browser.
+      email or password, plus the drivers and teams you follow so they show up on every device.
     </p>
   );
 }

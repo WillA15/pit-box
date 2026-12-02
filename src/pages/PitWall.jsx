@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSeason, useNews } from '../lib/useSeason.js';
 import { useBookmarks } from '../lib/useBookmarks.js';
-import { useAuth } from '../lib/useAuth.js';
+import { useAuth, useFollowSync } from '../lib/useAuth.js';
 import { bookmarks } from '../lib/bookmarkStore.js';
 import { computeStandingsHistory } from '../lib/standingsHistory.js';
 import { driverSummary, teamSummary, pitWallNews } from '../lib/pitWall.js';
@@ -185,8 +185,26 @@ function PitWallBody({ season, user }) {
       )}
 
       <YourNews season={season} follows={{ drivers: bm.drivers, teams: bm.teams }} />
-      <p className="source-note">Logged in with Google as {user}. Your follows are saved in this browser.</p>
+      <SyncNote user={user} />
     </>
+  );
+}
+
+const SYNC_TEXT = {
+  syncing: 'Saving to your account…',
+  synced: 'Your follows are saved to your account, so they show up wherever you sign in.',
+  local: 'Your follows are saved in this browser.',
+  signed_out: 'Your sign-in on this device ended, so follows are only saved here for now. Log out and back in to sync them again.',
+  error: "Couldn't reach Pit Box to save your follows to your account. They're kept here and will sync when you're back online.",
+};
+
+function SyncNote({ user }) {
+  const { status, retry } = useFollowSync();
+  return (
+    <p className="source-note" role={status === 'error' ? 'alert' : undefined}>
+      Logged in with Google as {user}. {SYNC_TEXT[status] ?? SYNC_TEXT.local}
+      {status === 'error' && <> <button type="button" className="link-button" onClick={retry}>Try again</button></>}
+    </p>
   );
 }
 

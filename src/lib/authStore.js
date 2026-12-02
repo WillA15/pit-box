@@ -1,6 +1,7 @@
 // Accounts: Google Sign-In only. Google's button hands the page a signed ID token; /api/auth
-// checks it with Google and answers with the account's ID and first name, which is all Pit Box
-// keeps (in localStorage). Follows are saved per account on this device (see bookmarkStore).
+// checks it with Google and answers with the account's ID, first name and (when the site has a
+// follows store) a session token, kept in localStorage. followSync uses the session to keep
+// follows the same on every device; without one they stay in this browser (see bookmarkStore).
 import { bookmarks } from './bookmarkStore.js';
 
 const SESSION_KEY = 'pitbox.session.v2';
@@ -33,13 +34,20 @@ export async function verifyWithServer(credential) {
 }
 
 const isProfile = (p) => typeof p?.id === 'string' && p.id && typeof p.name === 'string';
+const pick = (p) => (typeof p.session === 'string' && p.session ? { id: p.id, name: p.name, session: p.session } : { id: p.id, name: p.name });
 
-export function createAuthStore(storage, onAccount = () => {}, { verify = verifyWithServer } = {}) {
+/** Tell the server to end a session (best effort: signing out here works either way). */
+function endSessionOnServer(session) {
+  if (!session || typeof fetch === 'undefined') return;
+  fetch('/api/logout', { method: 'POST', headers: { authorization: `Bearer ${session}` }, keepalive: true }).catch(() => {});
+}
+
+export function createAuthStore(storage, onAccount = () => {}, { verify = verifyWithServer, endSession = endSessionOnServer } = {}) {
   const listeners = new Set();
   const read = () => {
     try {
       const s = JSON.parse(storage?.getItem(SESSION_KEY) ?? 'null');
-      return isProfile(s) ? { id: s.id, name: s.name } : null;
+      return isProfile(s) ? pick(s) : null;
     } catch { return null; }
   };
   const write = (v) => {
@@ -58,7 +66,7 @@ export function createAuthStore(storage, onAccount = () => {}, { verify = verify
   };
 
   return {
-    /** { id, name } of the signed-in Google account, or null. */
+    /** { id, name, session? } of the signed-in Google account, or null. */
     get: () => user,
     subscribe(fn) {
       listeners.add(fn);
@@ -69,18 +77,24 @@ export function createAuthStore(storage, onAccount = () => {}, { verify = verify
       if (!credential) throw new AuthError('Google sign-in was cancelled.');
       const profile = await verify(credential);
       if (!isProfile(profile)) throw new AuthError("Google couldn't confirm that sign-in. Please try again.");
-      set({ id: profile.id, name: profile.name });
+      set(pick(profile));
       return user;
     },
     async logOut() {
       // Stop Google from signing the same account straight back in.
       try { globalThis.google?.accounts?.id?.disableAutoSelect(); } catch { /* script not loaded */ }
+      endSession(user?.session);
       set(null);
     },
     /** Re-read storage (another tab logged in or out). */
     refresh() {
       const next = read();
-      if (next?.id !== user?.id) { user = next; onAccount(next?.id ?? null); listeners.forEach((fn) => fn()); }
+      if (next?.id !== user?.id || next?.session !== user?.session) { user = next; onAccount(next?.id ?? null); listeners.forEach((fn) => fn()); }
+    },
+    /** The server no longer knows this session (it expired or was signed out elsewhere). */
+    dropSession() {
+      if (!user?.session) return;
+      set({ id: user.id, name: user.name });
     },
   };
 }

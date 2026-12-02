@@ -1,10 +1,12 @@
 // Followed drivers/teams, kept in localStorage: one list for a guest and one per account.
-// The same interface (get / has / toggle / subscribe) can later be backed by a real server.
+// For a signed-in account, followSync keeps the list in step with the server: it listens for
+// edits (onEdit) and puts the server's copy in with replace().
 const KEY = 'pitbox.bookmarks.v1';
 const EMPTY = Object.freeze({ drivers: [], teams: [] });
 
 export function createBookmarkStore(storage) {
   const listeners = new Set();
+  const editListeners = new Set();
   let key = KEY; // guest follows; each account gets its own key (see switchAccount)
   let state = read();
 
@@ -20,15 +22,31 @@ export function createBookmarkStore(storage) {
     try { storage?.setItem(key, JSON.stringify(next)); } catch { /* storage full or blocked */ }
     listeners.forEach((fn) => fn());
   }
+  // A change the person made here (not one that came from the server).
+  function edit(next) {
+    write(next);
+    editListeners.forEach((fn) => fn(state));
+  }
 
   return {
     get: () => state,
     has: (kind, id) => state[kind].includes(id),
     toggle(kind, id) {
       const list = state[kind];
-      write({ ...state, [kind]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] });
+      edit({ ...state, [kind]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] });
     },
-    clear: () => write(EMPTY),
+    clear: () => edit(EMPTY),
+    /** Put in a list from the server (doesn't count as an edit). */
+    replace(next) {
+      const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+      if (same(next.drivers, state.drivers) && same(next.teams, state.teams)) return;
+      write({ drivers: [...next.drivers], teams: [...next.teams] });
+    },
+    /** Called with the new list after each follow, unfollow or clear made on this device. */
+    onEdit(fn) {
+      editListeners.add(fn);
+      return () => editListeners.delete(fn);
+    },
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);

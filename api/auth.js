@@ -1,9 +1,12 @@
-// /api/auth checks a Google Sign-In ID token with Google and keeps only the account's ID and
-// first name. Nothing is stored on the server; the browser keeps the result. Two ways in:
+// /api/auth checks a Google Sign-In ID token with Google and answers with the account's ID and
+// first name, plus (when the follows store is set up, see _store.js) a session token so follows
+// can sync across devices. The browser keeps the result. Two ways in:
 //  - Pop-up sign-in (most browsers): the page POSTs JSON { credential } and gets JSON back.
 //  - Redirect sign-in (Safari, whose pop-up blocking can stop Google's window): Google itself
 //    POSTs a form { credential, g_csrf_token } here, and we answer with a tiny page that saves
 //    the account in the browser and goes back to where the person started.
+import { createSession, storeReady } from './_store.js';
+
 const ISSUERS = new Set(['accounts.google.com', 'https://accounts.google.com']);
 
 function reply(res, status, body) {
@@ -89,6 +92,10 @@ export default async function handler(req, res) {
   try {
     const profile = await checkToken(credential, clientId);
     if (!profile) return fail(401, 'invalid_token');
+    // With a store set up, also start a session so this account's follows sync across devices.
+    if (storeReady()) {
+      try { profile.session = await createSession(profile.id); } catch (err) { console.error(err); }
+    }
     return form ? signedInPage(res, profile) : reply(res, 200, profile);
   } catch (err) {
     console.error(err);
