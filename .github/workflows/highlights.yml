@@ -1,0 +1,43 @@
+# Adds official F1 highlight videos to the Tracks pages. Every hour it checks for races or sprints
+# that started 6+ hours ago and have no video yet, searches the FORMULA 1 YouTube channel, and
+# pushes any new video IDs (public/data/highlights.json) to main, which makes Vercel redeploy.
+# Runs with nothing due exit in seconds and make no commit.
+name: Find highlight videos
+
+on:
+  schedule:
+    - cron: '41 * * * *' # hourly (UTC)
+  workflow_dispatch: {} # "Run workflow" button on the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: highlights
+  cancel-in-progress: false
+
+jobs:
+  highlights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The script uses only Node built-ins, so no npm install is needed.
+      - name: Look for new highlight videos
+        run: node scripts/highlights.mjs
+      - name: Commit and push if anything changed
+        run: |
+          if git diff --quiet -- public/data/highlights.json; then
+            echo "No new videos."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add public/data/highlights.json
+          git commit -m "Add new F1 highlight videos"
+          # The data snapshot job may have pushed in the meantime.
+          git pull --rebase
+          git push

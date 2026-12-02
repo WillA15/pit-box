@@ -1,6 +1,6 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { useSeason, useRace, useCircuits } from '../lib/useSeason.js';
+import { useSeason, useRace, useCircuits, useHighlights } from '../lib/useSeason.js';
 import { raceState, podium } from '../lib/schedule.js';
 import { flag } from '../lib/flags.js';
 import { teamColor, teamShortName } from '../lib/teams.js';
@@ -12,6 +12,8 @@ import Countdown from '../components/Countdown.jsx';
 import Tabs from '../components/Tabs.jsx';
 import RaceTable from '../components/RaceTable.jsx';
 import StartingGrid from '../components/StartingGrid.jsx';
+import Icon from '../components/Icon.jsx';
+import { highlightsUrl } from '../lib/highlights.js';
 import './TrackDetail.css';
 
 const fmtDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -36,6 +38,8 @@ export default function TrackDetail() {
 
 function TrackBody({ season, race }) {
   const { data: circuits } = useCircuits();
+  const { data: highlights } = useHighlights();
+  const videos = highlights?.season === season.season ? highlights.rounds[race.round] : undefined;
   const circuit = circuits?.circuits[race.circuitId];
   const now = getNow();
   const state = raceState(race, now);
@@ -59,7 +63,19 @@ function TrackBody({ season, race }) {
           <h1><span aria-hidden="true">{flag(race.country)} </span>{race.name}</h1>
           <p className="muted">{race.circuitName} · {race.locality}, {race.country} · {fmtDate.format(new Date(race.date ? `${race.date}T12:00:00Z` : race.start))}</p>
         </div>
-        <SourceNote data={season} />
+        <div className="track__head-side">
+          {(race.status === 'completed' || race.sprintResults.length > 0) && (
+            <div className="track__highlights">
+              {race.sprintResults.length > 0 && (
+                <HighlightsLink season={season.season} race={race} videoId={videos?.sprint} kind="sprint" label="Sprint highlights" />
+              )}
+              {race.status === 'completed' && (
+                <HighlightsLink season={season.season} race={race} videoId={videos?.gp} kind="gp" label={race.sprint ? 'Grand Prix highlights' : 'Watch highlights'} />
+              )}
+            </div>
+          )}
+          <SourceNote data={season} />
+        </div>
       </header>
 
       <div className="track__top">
@@ -103,6 +119,15 @@ function TrackBody({ season, race }) {
         {next && <Link className="btn btn--outline" to={`/tracks/${next.round}`}>R{next.round} {next.name}</Link>}
       </nav>
     </section>
+  );
+}
+
+function HighlightsLink({ season, race, videoId, kind, label }) {
+  return (
+    <a className="btn btn--primary" href={highlightsUrl(videoId, season, kind, race.name)} target="_blank" rel="noopener noreferrer">
+      <Icon name="play" size={16} /> {label}
+      <span className="sr-only"> on YouTube (opens in a new tab)</span>
+    </a>
   );
 }
 

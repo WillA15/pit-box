@@ -4,6 +4,11 @@
 .track__head h1 { margin: 10px 0 4px; }
 .track__head .tag + .tag { margin-left: 6px; }
 .track__head p { margin: 0; }
+.track__head-side { display: flex; flex-direction: column; align-items: end; gap: 8px; }
+
+.track__highlights { display: flex; flex-wrap: wrap; gap: 8px; justify-content: end; }
+@media (max-width: 860px) { .track__highlights { justify-content: start; } }
+@media (max-width: 860px) { .track__head-side { align-items: start; } }
 .track__top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .track__map { display: grid; place-items: center; gap: 8px; padding: 28px; }
 .track__map .track-map { max-height: 380px; width: auto; max-width: 100%; }
