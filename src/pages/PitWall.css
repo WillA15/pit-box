@@ -68,9 +68,8 @@ a.pw-card__name:hover { color: var(--accent-text); }
 .pw-card__name--card:focus-visible { outline: none; }
 
 /* Logged out: a faded outline of the page behind the log-in pop-up. */
-.pw-ghost { display: grid; gap: 16px; opacity: 0.35; filter: blur(1px); pointer-events: none; user-select: none; }
-.pw-ghost > div, .pw-ghost__grid > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.pw-ghost__bar { height: 56px; }
-.pw-ghost__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; background: none !important; border: 0 !important; }
-.pw-ghost__grid > div { height: 210px; border-top: 4px solid var(--accent); }
-.pw-ghost__panel { height: 260px; }
+
+/* Where follows are kept: guest log-in offer, or "sync is off" with a Google button. */
+.pw-sync { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+.pw-sync p { margin: 0; flex: 1 1 280px; }
+.pw-sync .auth-form { flex: 1 1 280px; }

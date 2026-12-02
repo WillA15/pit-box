@@ -8,6 +8,7 @@ import TrackDetail from './pages/TrackDetail.jsx';
 import Drivers from './pages/Drivers.jsx';
 import Constructors from './pages/Constructors.jsx';
 import PitWall from './pages/PitWall.jsx';
+import News from './pages/News.jsx';
 import Login from './pages/Login.jsx';
 import Privacy from './pages/Privacy.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -25,6 +26,7 @@ export default function App() {
         <Route path="drivers/:driverId" element={<Drivers />} />
         <Route path="constructors" element={<Constructors />} />
         <Route path="constructors/:teamId" element={<Constructors />} />
+        <Route path="news" element={<News />} />
         <Route path="pit-wall" element={<PitWall />} />
         <Route path="login" element={<Login />} />
         <Route path="privacy" element={<Privacy />} />

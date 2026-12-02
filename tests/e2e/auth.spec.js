@@ -30,15 +30,16 @@ test.beforeEach(async ({ page }) => {
 
 const account = (page) => page.getByRole('button', { name: /^(Login|Account: .+)$/ });
 
-test('logged out, My Pit Wall explains itself and offers Google log in', async ({ page }) => {
+test('logged out, My Pit Wall works as a guest and offers an optional Google log in', async ({ page }) => {
   await fakeGoogle(page);
   await page.goto('/pit-wall');
-  const gate = page.getByRole('dialog', { name: 'Your race weekend, your way' });
-  await expect(gate).toBeVisible();
-  await expect(gate).toContainText('My Pit Wall is your own dashboard');
-  await expect(gate).toContainText('Google accounts only');
-  await expect(gate.getByRole('link', { name: 'Sign up' })).toHaveCount(0);
-  await gate.getByRole('link', { name: 'Log in with Google' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Build your pit wall' })).toBeVisible();
+  await page.getByRole('button', { name: 'Norris', exact: true }).click();
+  await expect(page.getByTestId('pw-driver')).toHaveCount(1);
+  const sync = page.getByTestId('pw-sync');
+  await expect(sync).toContainText('Saved in this browser');
+  await sync.getByRole('link', { name: 'Log in with Google' }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fpit-wall$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in');
   await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
@@ -46,15 +47,16 @@ test('logged out, My Pit Wall explains itself and offers Google log in', async (
   await expect(page.getByLabel('Password')).toHaveCount(0);
 });
 
-test('sign in with Google from the pit wall, then log out and back in to the same follows', async ({ page }) => {
+test('guest follows move into the account on sign-in, and come back after logging out and in', async ({ page }) => {
   await fakeGoogle(page);
-  await page.goto('/login?next=%2Fpit-wall');
+  await page.goto('/pit-wall');
+  await page.getByRole('button', { name: 'Norris', exact: true }).click();
+  await page.getByTestId('pw-sync').getByRole('link', { name: 'Log in with Google' }).click();
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
 
   await expect(page).toHaveURL(/\/pit-wall$/);
-  await expect(page.getByRole('heading', { name: 'Build your pit wall' })).toBeVisible();
-  await page.getByRole('button', { name: 'Norris', exact: true }).click();
   await expect(page.getByTestId('pw-driver')).toHaveCount(1);
+  await expect(page.getByTestId('pw-driver')).toContainText('Lando Norris');
   // Only the account ID and first name are kept.
   expect(await page.evaluate(() => localStorage.getItem('pitbox.session.v2'))).toBe('{"id":"1001","name":"Lando"}');
 
@@ -68,12 +70,39 @@ test('sign in with Google from the pit wall, then log out and back in to the sam
     await account(page).click();
     await page.getByRole('dialog', { name: 'Your account' }).getByRole('button', { name: 'Log out' }).click();
   }
-  await expect(page.getByRole('dialog', { name: 'Your race weekend, your way' })).toBeVisible();
+  // Logged out: an empty guest pit wall, not a log-in wall.
+  await expect(page.getByRole('heading', { name: 'Build your pit wall' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Log in with Google' }).click();
+  await page.getByTestId('pw-sync').getByRole('link', { name: 'Log in with Google' }).click();
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(page).toHaveURL(/\/pit-wall$/);
   await expect(page.getByTestId('pw-driver')).toHaveCount(1);
+  await expect(page.getByTestId('pw-driver')).toContainText('Lando Norris');
+});
+
+test('a sign-in from before sync existed asks to sign in again, which turns sync on', async ({ page }) => {
+  await fakeGoogle(page);
+  // The site has a follows store: without a session it answers 401; with one, it keeps the list.
+  let saved = { drivers: ['norris'], teams: [] };
+  await page.route('**/api/follows', async (route) => {
+    const req = route.request();
+    if (!req.headers().authorization) return route.fulfill({ status: 401, json: { error: 'signed_out' } });
+    if (req.method() === 'PUT') saved = req.postDataJSON();
+    return route.fulfill({ json: saved });
+  });
+  await page.route('**/api/auth', (route) => route.fulfill({ json: { id: '1001', name: 'Lando', session: 'sess-1' } }));
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return;
+    localStorage.setItem('pitbox.session.v2', JSON.stringify({ id: '1001', name: 'Lando' }));
+    localStorage.setItem('pitbox.bookmarks.v1:1001', JSON.stringify({ drivers: ['norris'], teams: [] }));
+    sessionStorage.setItem('seeded', '1');
+  });
+  await page.goto('/pit-wall');
+  const sync = page.getByTestId('pw-sync');
+  await expect(sync).toContainText('Sync is off on this device');
+  await sync.getByRole('button', { name: 'Sign in with Google' }).click();
+  await expect(page.getByText(/saved to your account/)).toBeVisible();
+  await expect(page.getByTestId('pw-sync')).toHaveCount(0);
   await expect(page.getByTestId('pw-driver')).toContainText('Lando Norris');
 });
 

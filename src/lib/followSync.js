@@ -18,9 +18,10 @@ const merge = (a, b) => ({
 const sameList = (a, b) => a.drivers.join() === b.drivers.join() && a.teams.join() === b.teams.join();
 
 /**
- * status: 'off' (signed out), 'local' (signed in without sync), 'syncing', 'synced',
- * 'error' (couldn't reach the server; tries again on the next change) or 'signed_out'
- * (the server ended the session; signing in again turns sync back on).
+ * status: 'off' (signed out), 'local' (signed in, but the site has no follows store), 'syncing',
+ * 'synced', 'error' (couldn't reach the server; tries again on the next change), 'signed_out'
+ * (the server ended the session) or 'needs_signin' (signed in from before sync existed, so this
+ * device has no session). Signing in again turns sync back on in the last two cases.
  */
 export function createFollowSync({ auth, bookmarks, storage, fetcher = (...a) => fetch(...a), delay = 400, now = Date.now }) {
   const listeners = new Set();
@@ -29,6 +30,7 @@ export function createFollowSync({ auth, bookmarks, storage, fetcher = (...a) =>
   let timer = null;
   let edits = 0;
   let lastPull = 0;
+  let storeCheck = null; // does the site have a follows store? (asked once, without a session)
 
   const setStatus = (s) => { if (s !== status) { status = s; listeners.forEach((fn) => fn()); } };
   const dirtyKey = (id) => `${DIRTY}:${id}`;
@@ -115,11 +117,25 @@ export function createFollowSync({ auth, bookmarks, storage, fetcher = (...a) =>
     clearTimeout(timer);
     account = next;
     if (!account) {
-      if (status !== 'signed_out' || !user) setStatus(user ? 'local' : 'off');
+      if (!user) { setStatus('off'); return; }
+      if (status === 'signed_out') return;
+      setStatus('local');
+      checkStore(user.id);
       return;
     }
     pull(initial ? 'load' : 'signin');
   }
+  // Signed in without a session: if the site does sync (it answers 401, not 503), this sign-in is
+  // from before sync existed, so ask the person to sign in again instead of quietly staying local.
+  function checkStore(id) {
+    storeCheck ??= Promise.resolve()
+      .then(() => fetcher('/api/follows', { method: 'GET', headers: {} }))
+      .then((res) => res.status === 401, () => false);
+    storeCheck.then((ready) => {
+      if (ready && !account && status === 'local' && auth.get()?.id === id) setStatus('needs_signin');
+    });
+  }
+
   auth.subscribe(() => onAuth(false));
   onAuth(true);
 

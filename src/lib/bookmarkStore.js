@@ -52,18 +52,20 @@ export function createBookmarkStore(storage) {
       return () => listeners.delete(fn);
     },
     /**
-     * Switch to an account's follows (or back to the guest's with null). The first time an
-     * account is used it takes over whatever the guest had followed on this device.
+     * Switch to an account's follows (or back to the guest's with null). Signing in takes over
+     * whatever the guest followed on this device, added to the account's own list.
      */
     switchAccount(username) {
       const next = username ? `${KEY}:${username.toLowerCase()}` : KEY;
       if (next === key) return;
-      let fresh = false;
-      try { fresh = next !== KEY && storage?.getItem(next) == null; } catch { /* blocked storage */ }
       const guest = read(KEY);
       key = next;
-      if (fresh) {
-        write(guest);
+      if (next !== KEY && guest.drivers.length + guest.teams.length > 0) {
+        const mine = read();
+        write({
+          drivers: [...new Set([...mine.drivers, ...guest.drivers])],
+          teams: [...new Set([...mine.teams, ...guest.teams])],
+        });
         try { storage?.removeItem?.(KEY); } catch { /* blocked storage */ }
         return;
       }
@@ -79,8 +81,9 @@ export function createBookmarkStore(storage) {
   };
 }
 
-let safeStorage = null;
-try { safeStorage = typeof window !== 'undefined' ? window.localStorage : null; } catch { safeStorage = null; }
+const safeStorage = (() => {
+  try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }
+})();
 
 export const bookmarks = createBookmarkStore(safeStorage);
 

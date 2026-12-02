@@ -11,7 +11,7 @@ export default function Privacy() {
 
         <h2>Signing in with Google</h2>
         <p>
-          Logging in is optional and only needed for My Pit Wall. When you sign in, Google confirms who you are
+          Logging in is optional. Without it, the drivers and teams you follow are saved in your browser only; signing in keeps them the same on every device. When you sign in, Google confirms who you are
           and Pit Box keeps just two things about you: your <b>first name</b> (shown in the top bar) and your
           <b> Google account ID</b> (a number that ties your follows to your account).
         </p>

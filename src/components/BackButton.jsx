@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { reduceHistory, previousEntry, labelForPath } from '../lib/backStack.js';
@@ -23,13 +23,14 @@ export default function BackButton() {
   const type = useNavigationType();
   const navigate = useNavigate();
   const { data: season } = useSeason();
-  const [state, setState] = useState(memory);
-
+  // Work out the history for this location while rendering (reduceHistory is pure and repeats
+  // safely), then keep it once the page has committed.
+  const path = location.pathname + location.search;
+  const state = useMemo(() => reduceHistory(memory, { type, key: location.key, path }), [type, location.key, path]);
   useEffect(() => {
-    memory = reduceHistory(memory, { type, key: location.key, path: location.pathname + location.search });
-    save(memory);
-    setState(memory);
-  }, [location.key, location.pathname, location.search, type]);
+    memory = state;
+    save(state);
+  }, [state]);
 
   const prev = previousEntry(state);
   const current = state?.entries?.[state.index];

@@ -14,7 +14,11 @@ This is an unofficial fan site. It is not associated with Formula 1 companies or
 - **Schedule:** every round of the season with session times shown in your own time zone.
 - **Tracks:** a card for each circuit; open one for the circuit facts, the race result and tyre stints.
 - **Drivers:** a list of the grid and a profile page for each driver with season and career numbers.
-- **Pit Wall:** your followed drivers and teams (saved in your browser) and the latest news about them.
+- **Constructors:** each team's season, its drivers (including mid-season changes) and results by round.
+- **News:** every story from the outlets, newest first, grouped when several cover the same thing, filterable
+  by team or by who you follow. The home page shows the five latest headlines.
+- **My Pit Wall:** your followed drivers and teams and the latest news about them. Anyone can follow (tap ☆);
+  without an account follows are saved in the browser, and signing in with Google syncs them across devices.
 
 ## How data loads
 The saved snapshot in `public/data/` draws at once, so the page is never empty. At the same time the
@@ -33,11 +37,12 @@ npm run dev        # dev server at http://localhost:5173 (the api/ functions run
 npm test           # unit tests (Vitest)
 npm run test:e2e   # browser tests (Playwright), run against the snapshot data
 npm run lint       # ESLint on src/ and api/
+# .github/workflows/ci.yml runs lint, unit tests, build and browser tests on every push and PR
 npm run build      # production build into dist/
 ```
 
 ## Google sign-in
-Logging in (to follow drivers and teams on My Pit Wall) uses Google accounts only. The Google
+Logging in is optional: it only syncs your follows across devices. It uses Google accounts only. The Google
 button gives the page a signed ID token; `api/auth.js` checks it with Google and returns just the
 account ID and first name, which the browser keeps.
 

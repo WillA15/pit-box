@@ -11,6 +11,7 @@ import Hero from '../components/Hero.jsx';
 import GapMeter, { driverName, driverColor } from '../components/GapMeter.jsx';
 import Podium from '../components/Podium.jsx';
 import PitWallPreview from '../components/PitWallPreview.jsx';
+import LatestHeadlines from '../components/LatestHeadlines.jsx';
 import Icon from '../components/Icon.jsx';
 import './Landing.css';
 
@@ -19,6 +20,7 @@ const LINKS = [
   { to: '/schedule', icon: <Icon name="calendar" size={28} />, title: 'Schedule', text: 'Every session in your time zone.' },
   { to: '/tracks', icon: <Icon name="route" size={28} />, title: 'Tracks', text: 'Circuit maps and every pit strategy.' },
   { to: '/drivers', icon: <Icon name="helmet" size={28} />, title: 'Drivers', text: 'Stats, teammate battles and news.' },
+  { to: '/news', icon: <Icon name="flame" size={28} />, title: 'News', text: 'Every outlet\'s F1 stories, newest first.' },
   { to: '/pit-wall', icon: <Icon name="star" size={28} />, title: 'My Pit Wall', text: 'Everything you follow, in one place.' },
 ];
 
@@ -54,6 +56,8 @@ function LandingBody({ season }) {
       </div>
 
       <PitWallPreview season={season} champions={champions} />
+
+      <LatestHeadlines season={season} />
 
       <nav className="landing__links" aria-label="Explore Pit Box">
         {LINKS.map((l, i) => (

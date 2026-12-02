@@ -180,7 +180,9 @@ function Career({ driverId }) {
 
 function News({ driver, teamName }) {
   const news = useNews();
-  const now = getNow();
-  const stories = useMemo(() => rankNewsForDriver(news.items, driver, { teamName, now }), [news.items, driver, teamName, now.getTime() / 600000 | 0]);
+  // "Now" in 10-minute steps, so the ranking isn't redone on every render.
+  const tick = Math.floor(getNow().getTime() / 600000);
+  const now = useMemo(() => new Date(tick * 600000), [tick]);
+  const stories = useMemo(() => rankNewsForDriver(news.items, driver, { teamName, now }), [news.items, driver, teamName, now]);
   return <NewsList news={news} stories={stories} now={now} empty={`No recent stories mention ${driver.familyName}. Check back after the next session.`} />;
 }

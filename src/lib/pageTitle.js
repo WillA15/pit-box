@@ -8,6 +8,7 @@ const STATIC = {
   '/tracks': 'Tracks',
   '/drivers': 'Drivers',
   '/constructors': 'Constructors',
+  '/news': 'News',
   '/pit-wall': 'My Pit Wall',
   '/login': 'Log in',
   '/privacy': 'Privacy',

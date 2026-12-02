@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useBookmarks } from '../lib/useBookmarks.js';
-import { useAuth } from '../lib/useAuth.js';
-import { followGate } from '../lib/followGate.js';
 import './FollowStar.css';
 
-/** ★ toggle for following a driver ("drivers") or team ("teams"). Logged out, it opens the log-in prompt instead. */
+/** ★ toggle for following a driver ("drivers") or team ("teams"). Works for guests too (saved in this browser). */
 export default function FollowStar({ kind, id, label }) {
-  const { has } = useBookmarks();
-  const { user } = useAuth();
-  const on = Boolean(user) && has(kind, id);
+  const { has, toggle } = useBookmarks();
+  const on = has(kind, id);
   const reduce = useReducedMotion();
   const [burst, setBurst] = useState(0);
   return (
@@ -22,7 +19,8 @@ export default function FollowStar({ kind, id, label }) {
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (followGate.toggle(kind, id, label) && !on) setBurst((b) => b + 1);
+        toggle(kind, id);
+        if (!on) setBurst((b) => b + 1);
       }}
       whileTap={{ scale: 1.4 }}
     >

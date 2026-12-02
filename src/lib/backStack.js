@@ -42,6 +42,7 @@ const SECTIONS = {
   tracks: 'Tracks',
   drivers: 'Drivers',
   constructors: 'Constructors',
+  news: 'News',
   'pit-wall': 'My Pit Wall',
 };
 

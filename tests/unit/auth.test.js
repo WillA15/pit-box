@@ -79,6 +79,20 @@ describe('bookmarks per account', () => {
     expect(bm.get()).toEqual({ drivers: ['norris'], teams: ['ferrari'] });
     expect(createBookmarkStore(storage).get()).toEqual({ drivers: [], teams: [] });
   });
+
+  it('signing in to an account used before adds the guest follows to it', () => {
+    const storage = memoryStorage();
+    const bm = createBookmarkStore(storage);
+    bm.switchAccount('alice');
+    bm.toggle('drivers', 'norris');
+    bm.switchAccount(null);
+    bm.toggle('drivers', 'hamilton');
+    bm.toggle('drivers', 'norris');
+    bm.switchAccount('alice');
+    expect(bm.get()).toEqual({ drivers: ['norris', 'hamilton'], teams: [] });
+    bm.switchAccount(null);
+    expect(bm.get()).toEqual({ drivers: [], teams: [] });
+  });
 });
 
 describe('safeNext', () => {

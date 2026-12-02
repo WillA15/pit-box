@@ -1,6 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSeason, useNews } from '../lib/useSeason.js';
 import { useBookmarks } from '../lib/useBookmarks.js';
@@ -17,108 +16,35 @@ import { Loading, LoadError, SourceNote } from '../components/Status.jsx';
 import Countdown from '../components/Countdown.jsx';
 import FollowChip from '../components/FollowChip.jsx';
 import FollowStar from '../components/FollowStar.jsx';
-import { PreviewNote } from '../components/AuthForm.jsx';
-import { ordinal } from '../lib/format.js';
-import '../components/LoginPrompt.css';
+import AuthForm from '../components/AuthForm.jsx';
+import { ordinal, timeAgo as ago } from '../lib/format.js';
 import './PitWall.css';
 
 // The chart library is big, so it loads only when this page needs it.
 const PointsChart = lazy(() => import('../components/PointsChart.jsx'));
 
-// "3h ago", "yesterday", "4 days ago" (same wording as the driver page news).
-const ago = (iso, now) => {
-  const h = Math.round((now - Date.parse(iso)) / 3600000);
-  if (h < 1) return 'just now';
-  if (h < 24) return `${h}h ago`;
-  const d = Math.round(h / 24);
-  return d === 1 ? 'yesterday' : `${d} days ago`;
-};
-
 export default function PitWall() {
   const { data: season, error, loading } = useSeason();
-  const { user } = useAuth();
   return (
     <section className="page">
       <div className="page-head">
         <h1>My Pit Wall</h1>
         <SourceNote data={season} />
       </div>
-      {!user ? <LoginGate /> : (
-        <>
-          {loading && <Loading />}
-          {error && <LoadError error={error} />}
-          {season && <PitWallBody season={season} user={user} />}
-        </>
-      )}
+      {loading && <Loading />}
+      {error && <LoadError error={error} />}
+      {season && <PitWallBody season={season} />}
     </section>
   );
 }
 
-/**
- * Logged out: a pop-up over a faded outline of the page, explaining the pit wall, with
- * Log in and Sign up. The top bar stays usable, so it isn't a trap.
- */
-function LoginGate() {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const next = encodeURIComponent(pathname);
-  // "Not now" (or Escape) goes back to the page they came from, or home if they landed here directly.
-  const leave = () => {
-    if ((window.history.state?.idx ?? 0) > 0) navigate(-1);
-    else navigate('/', { replace: true });
-  };
-  useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') leave(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  });
-  return (
-    <>
-      <div className="pw-ghost" aria-hidden="true">
-        <div className="pw-ghost__bar" />
-        <div className="pw-ghost__grid"><div /><div /><div /></div>
-        <div className="pw-ghost__panel" />
-      </div>
-      {createPortal(
-        <div className="pw-gate">
-          <motion.div
-            className="pw-gate__box"
-            role="dialog"
-            aria-labelledby="pw-gate-title"
-            aria-describedby="pw-gate-text"
-            initial={{ opacity: 0, y: 16, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
-          >
-            <span className="tag">My Pit Wall</span>
-            <h2 id="pw-gate-title">Your race weekend, your way</h2>
-            <div id="pw-gate-text" className="pw-gate__text">
-              <p>
-                My Pit Wall is your own dashboard. Follow the drivers and teams you care about and see their
-                standings, recent results, points race and news together, with a countdown to the next race.
-              </p>
-              <p className="muted">Log in with your Google account to see your saved drivers and teams, or to start your own.</p>
-            </div>
-            <div className="pw-gate__actions">
-              <Link className="btn btn--primary" to={`/login?next=${next}`}>Log in with Google</Link>
-            </div>
-            <PreviewNote />
-            <button type="button" className="pw-gate__later" onClick={leave}>Not now</button>
-          </motion.div>
-        </div>,
-        document.body,
-      )}
-    </>
-  );
-}
-
-function PitWallBody({ season, user }) {
+function PitWallBody({ season }) {
   const bm = useBookmarks();
   const history = useMemo(() => computeStandingsHistory(season.races), [season]);
   const now = getNow();
   const next = nextRace(season.races, now);
 
-  if (bm.count === 0) return <EmptyState season={season} />;
+  if (bm.count === 0) return <><EmptyState season={season} /><SyncNote /></>;
 
   const drivers = bm.drivers.filter((id) => season.drivers[id]).map((id) => driverSummary(season, history, id));
   const teams = bm.teams.filter((id) => season.constructors[id]).map((id) => teamSummary(season, history, id));
@@ -185,7 +111,7 @@ function PitWallBody({ season, user }) {
       )}
 
       <YourNews season={season} follows={{ drivers: bm.drivers, teams: bm.teams }} />
-      <SyncNote user={user} />
+      <SyncNote />
     </>
   );
 }
@@ -194,12 +120,40 @@ const SYNC_TEXT = {
   syncing: 'Saving to your account…',
   synced: 'Your follows are saved to your account, so they show up wherever you sign in.',
   local: 'Your follows are saved in this browser.',
-  signed_out: 'Your sign-in on this device ended, so follows are only saved here for now. Log out and back in to sync them again.',
   error: "Couldn't reach Pit Box to save your follows to your account. They're kept here and will sync when you're back online.",
 };
 
-function SyncNote({ user }) {
+/**
+ * Where your follows are kept. Guests get an optional log-in for syncing across devices; a
+ * signed-in device without a sync session gets a Google button right here to turn sync on.
+ */
+function SyncNote() {
+  const { user } = useAuth();
   const { status, retry } = useFollowSync();
+  if (!user) {
+    return (
+      <div className="panel pw-sync" data-testid="pw-sync">
+        <p>
+          <b>Saved in this browser.</b>{' '}
+          <span className="muted">Log in with Google to keep your pit wall on every device. It's optional.</span>
+        </p>
+        <Link className="btn btn--outline btn--sm" to="/login?next=%2Fpit-wall">Log in with Google</Link>
+      </div>
+    );
+  }
+  if (status === 'needs_signin' || status === 'signed_out') {
+    return (
+      <div className="panel pw-sync" data-testid="pw-sync" role="status">
+        <p>
+          <b>Sync is off on this device.</b>{' '}
+          <span className="muted">
+            Your follows are saved in this browser. Sign in again to keep them the same on every device.
+          </span>
+        </p>
+        <AuthForm compact next="/pit-wall" />
+      </div>
+    );
+  }
   return (
     <p className="source-note" role={status === 'error' ? 'alert' : undefined}>
       Logged in with Google as {user}. {SYNC_TEXT[status] ?? SYNC_TEXT.local}
@@ -213,7 +167,7 @@ function EmptyState({ season }) {
     <div className="panel pw-empty">
       <h2>Build your pit wall</h2>
       <p className="muted">
-        Follow drivers and teams to get their results, points trend and news in one place. Tap ☆ anywhere on the site, or pick some here.
+        Follow drivers and teams to get their results, points trend and news in one place. Tap ☆ anywhere on the site, or pick some here. No account needed.
       </p>
       <QuickPick season={season} />
     </div>
@@ -378,8 +332,11 @@ function TeamCard({ s, season, i }) {
 
 function YourNews({ season, follows }) {
   const news = useNews();
-  const now = getNow();
-  const stories = useMemo(() => pitWallNews(news.items, season, follows, { now }), [news.items, season, follows.drivers.join(), follows.teams.join(), now.getTime() / 600000 | 0]);
+  // "Now" in 10-minute steps, so the ranking isn't redone on every render.
+  const tick = Math.floor(getNow().getTime() / 600000);
+  const now = useMemo(() => new Date(tick * 600000), [tick]);
+  const { drivers, teams } = follows;
+  const stories = useMemo(() => pitWallNews(news.items, season, { drivers, teams }, { now }), [news.items, season, drivers, teams, now]);
   return (
     <section aria-labelledby="pw-news">
       <h2 id="pw-news">Your news</h2>

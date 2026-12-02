@@ -24,3 +24,12 @@ export function updatedLabel(when, now = new Date(), locale = undefined) {
   const date = d.toLocaleDateString(locale, { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }) });
   return `Updated ${date}, ${time}`;
 }
+
+/** "just now", "3h ago", "yesterday", "4 days ago". */
+export function timeAgo(iso, now = new Date()) {
+  const h = Math.round((now - Date.parse(iso)) / 3600000);
+  if (h < 1) return 'just now';
+  if (h < 24) return `${h}h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'yesterday' : `${d} days ago`;
+}

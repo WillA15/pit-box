@@ -48,7 +48,6 @@ const SPEEDS = [
   { value: 1, label: '1×' },
   { value: 2, label: '2×' },
 ];
-const FLASH_MS = 1400;
 
 function StandingsBody({ season }) {
   const history = useMemo(() => computeStandingsHistory(season.races), [season]);
@@ -70,7 +69,7 @@ function StandingsBody({ season }) {
   const [holding, setHolding] = useState(false);
   const [speed, setSpeed] = useState(1);
   const speedRef = useRef(1);
-  speedRef.current = speed;
+  useEffect(() => { speedRef.current = speed; }, [speed]);
   const playToken = useRef(0);
   const holdTimer = useRef(0);
   const bm = useBookmarks();
@@ -140,23 +139,24 @@ function StandingsBody({ season }) {
   const prevPos = new Map(prevRows?.map((r) => [r.id, r.pos]) ?? []);
   const changes = Object.fromEntries(rows.map((r) => [r.id, prevPos.has(r.id) ? prevPos.get(r.id) - r.pos : 0]));
 
-  // Overtake flashes: compare each row's position with the previous frame.
-  const lastPos = useRef({ kind, pos: new Map() });
-  const flashes = useRef(new Map()); // id -> { dir: 'up' | 'down', key }
-  if (lastPos.current.kind !== kind) lastPos.current = { kind, pos: new Map(), fresh: true };
-  const nowMs = typeof performance !== 'undefined' ? performance.now() : 0;
-  for (const r of rows) {
-    const before = lastPos.current.pos.get(r.id);
-    if (!lastPos.current.fresh && before !== undefined && before !== r.pos && !reduceMotion) {
-      flashes.current.set(r.id, { dir: r.pos < before ? 'up' : 'down', key: nowMs, until: nowMs + FLASH_MS });
+  // Overtake flashes: compare each row's position with the previous frame. Kept in state and
+  // updated during render when the order changes (React's "previous render" pattern); each flash
+  // fades itself out in CSS, and a new key restarts it.
+  const order = rows.map((r) => `${r.id}:${r.pos}`).join();
+  const [moves, setMoves] = useState(() => ({ kind, order, pos: new Map(rows.map((r) => [r.id, r.pos])), flashes: new Map(), frame: 0 }));
+  if (moves.kind !== kind || moves.order !== order) {
+    const sameTable = moves.kind === kind;
+    const flashes = new Map(sameTable ? moves.flashes : []);
+    const frame = moves.frame + 1;
+    if (sameTable && !reduceMotion) {
+      for (const r of rows) {
+        const before = moves.pos.get(r.id);
+        if (before !== undefined && before !== r.pos) flashes.set(r.id, { dir: r.pos < before ? 'up' : 'down', key: frame });
+      }
     }
-    lastPos.current.pos.set(r.id, r.pos);
+    setMoves({ kind, order, pos: new Map(rows.map((r) => [r.id, r.pos])), flashes, frame });
   }
-  lastPos.current.fresh = false;
-  const flashFor = (id) => {
-    const f = flashes.current.get(id);
-    return f && f.until > nowMs ? f : null;
-  };
+  const flashFor = (id) => moves.flashes.get(id) ?? null;
 
   const leaderPts = rows[0]?.points ?? 0;
   const shown = onlyFollowed ? rows.filter((r) => followed.includes(r.id)) : rows;

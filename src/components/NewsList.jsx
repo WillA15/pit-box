@@ -1,13 +1,6 @@
 import { motion } from 'framer-motion';
 import Icon from './Icon.jsx';
-
-const ago = (iso, now) => {
-  const h = Math.round((now - Date.parse(iso)) / 3600000);
-  if (h < 1) return 'just now';
-  if (h < 24) return `${h}h ago`;
-  const d = Math.round(h / 24);
-  return d === 1 ? 'yesterday' : `${d} days ago`;
-};
+import { timeAgo as ago } from '../lib/format.js';
 
 /** "Trending stories" cards (styles in pages/Drivers.css). Each card opens the original article. */
 export default function NewsList({ news, stories, now, empty }) {

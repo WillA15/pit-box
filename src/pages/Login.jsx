@@ -26,8 +26,8 @@ export default function Login() {
           <>
             <h1 className="login__title">Log in</h1>
             <p className="muted login__lede">
-              Sign in with your Google account to see your pit wall and the drivers and teams you follow.
-              First time here? Signing in sets up your pit wall.
+              Logging in is optional: you can follow drivers and teams without an account. Sign in with
+              Google to keep your pit wall the same on every device.
             </p>
             <AuthForm
               next={next}

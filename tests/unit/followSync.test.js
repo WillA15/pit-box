@@ -95,14 +95,32 @@ describe('followSync', () => {
   });
 
   it('signed in without a session (no store on the site): follows stay local', async () => {
-    const server = fakeServer();
+    const fetcher = vi.fn(async () => ({ ok: false, status: 503, json: async () => ({ error: 'not_configured' }) }));
     const local = memoryStorage();
     local.setItem('pitbox.session.v2', JSON.stringify({ id: '1001', name: 'Fan' }));
-    const { sync, bookmarks } = setup({ server, local });
+    const { sync, bookmarks } = setup({ server: { fetcher }, local });
     bookmarks.toggle('drivers', 'norris');
-    await flush();
+    await flush(); await flush();
     expect(sync.get()).toBe('local');
-    expect(server.fetcher).not.toHaveBeenCalled();
+    expect(fetcher).toHaveBeenCalledTimes(1); // only the one check, never a PUT
+  });
+
+  it('signed in from before sync existed: asks to sign in again, and that turns sync on', async () => {
+    const server = fakeServer({ drivers: ['verstappen'], teams: [] });
+    const inner = server.fetcher;
+    server.fetcher = vi.fn(async (url, opts) => (opts.headers.authorization
+      ? inner(url, opts)
+      : { ok: false, status: 401, json: async () => ({ error: 'signed_out' }) }));
+    const local = memoryStorage();
+    local.setItem('pitbox.session.v2', JSON.stringify({ id: '1001', name: 'Fan' }));
+    const { auth, bookmarks, sync } = setup({ server, local });
+    bookmarks.toggle('drivers', 'norris');
+    await flush(); await flush();
+    expect(sync.get()).toBe('needs_signin');
+    await auth.signInWithGoogle('token');
+    await flush(); await flush();
+    expect(sync.get()).toBe('synced');
+    expect(server.list).toEqual({ drivers: ['verstappen', 'norris'], teams: [] });
   });
 
   it('logging out ends the session on the server', async () => {
