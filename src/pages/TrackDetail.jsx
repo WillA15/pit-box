@@ -64,16 +64,12 @@ function TrackBody({ season, race }) {
           <p className="muted">{race.circuitName} · {race.locality}, {race.country} · {fmtDate.format(new Date(race.date ? `${race.date}T12:00:00Z` : race.start))}</p>
         </div>
         <div className="track__head-side">
-          {(race.status === 'completed' || race.sprintResults.length > 0) && (
-            <div className="track__highlights">
-              {race.sprintResults.length > 0 && (
-                <HighlightsLink season={season.season} race={race} videoId={videos?.sprint} kind="sprint" label="Sprint highlights" />
-              )}
-              {race.status === 'completed' && (
-                <HighlightsLink season={season.season} race={race} videoId={videos?.gp} kind="gp" label={race.sprint ? 'Grand Prix highlights' : 'Watch highlights'} />
-              )}
-            </div>
-          )}
+          <div className="track__highlights">
+            {race.sprint && (
+              <HighlightsLink season={season.season} race={race} videoId={videos?.sprint} kind="sprint" label="Sprint highlights" ready={race.sprintResults.length > 0} />
+            )}
+            <HighlightsLink season={season.season} race={race} videoId={videos?.gp} kind="gp" label={race.sprint ? 'Grand Prix highlights' : 'Watch highlights'} ready={race.status === 'completed'} />
+          </div>
           <SourceNote data={season} />
         </div>
       </header>
@@ -122,7 +118,16 @@ function TrackBody({ season, race }) {
   );
 }
 
-function HighlightsLink({ season, race, videoId, kind, label }) {
+function HighlightsLink({ season, race, videoId, kind, label, ready }) {
+  if (!ready) {
+    // Session hasn't been run yet: show the button greyed out until it has.
+    return (
+      <span className="btn btn--soon" aria-disabled="true">
+        <Icon name="play" size={16} /> {label}
+        <span className="btn__soon">Coming soon</span>
+      </span>
+    );
+  }
   return (
     <a className="btn btn--primary" href={highlightsUrl(videoId, season, kind, race.name)} target="_blank" rel="noopener noreferrer">
       <Icon name="play" size={16} /> {label}
