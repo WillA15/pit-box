@@ -17,7 +17,7 @@ main:focus { outline: none; }
 /* Hamburger: hidden on wide screens. Three bars that fold into an X when open. */
 .menu-toggle { display: none; }
 .tabs__account { display: none; }
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .site-header__inner { min-height: 60px; padding-top: 4px; padding-bottom: 4px; justify-content: space-between; flex-wrap: nowrap; }
   .menu-toggle {
     display: grid; place-content: center; gap: 5px; width: 44px; height: 44px; margin-right: -6px;
@@ -46,3 +46,10 @@ main:focus { outline: none; }
 }
 @keyframes menu-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .back-to-top { display: flex; justify-content: center; margin: 32px 0 8px; }
+
+/* Seven tabs plus the account box: tighten the spacing on narrower desktops so the bar stays one row. */
+@media (min-width: 901px) and (max-width: 1120px) {
+  .site-header__inner { gap: 14px; }
+  .tabs { gap: 0; }
+  .tab { padding-left: 8px; padding-right: 8px; letter-spacing: 0.03em; }
+}

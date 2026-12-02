@@ -15,6 +15,6 @@
 .account__who { margin: 0 0 2px; overflow-wrap: anywhere; }
 
 /* Phones: the account lives in the menu instead. */
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .account { display: none; }
 }
