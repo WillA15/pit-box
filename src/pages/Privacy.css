@@ -1,0 +1,6 @@
+.privacy { justify-items: center; }
+.privacy__panel { width: 100%; max-width: 720px; border-top: 4px solid var(--accent); }
+.privacy__panel h1 { margin: 0 0 6px; }
+.privacy__panel h2 { margin: 22px 0 6px; font-size: 1.15rem; }
+.privacy__panel p { line-height: 1.6; }
+.privacy__back { margin-top: 22px; }

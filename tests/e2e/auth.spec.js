@@ -1,39 +1,62 @@
 import { test, expect } from '@playwright/test';
 import { mainNav } from './nav.js';
 
+// Stand-in for Google: a fake sign-in script whose button hands back a token, and an /api/auth
+// that accepts it. Nothing here talks to Google.
+async function fakeGoogle(page, { name = 'Lando', id = '1001' } = {}) {
+  await page.route('https://accounts.google.com/gsi/client', (route) => route.fulfill({
+    contentType: 'text/javascript',
+    body: `window.google = { accounts: { id: {
+      initialize(o) { window.__gsi = o; },
+      renderButton(el) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'Sign in with Google';
+        b.onclick = () => window.__gsi.callback({ credential: 'fake-token' });
+        el.replaceChildren(b);
+      },
+      disableAutoSelect() { window.__gsiSignedOut = true; },
+    } } };`,
+  }));
+  await page.route('**/api/auth', (route) => {
+    const ok = route.request().method() === 'POST' && route.request().postDataJSON()?.credential === 'fake-token';
+    return route.fulfill({ status: ok ? 200 : 401, json: ok ? { id, name } : { error: 'invalid_token' } });
+  });
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort());
 });
 
 const account = (page) => page.getByRole('button', { name: /^(Login|Account: .+)$/ });
 
-test('logged out, My Pit Wall explains itself and offers log in and sign up', async ({ page }) => {
+test('logged out, My Pit Wall explains itself and offers Google log in', async ({ page }) => {
+  await fakeGoogle(page);
   await page.goto('/pit-wall');
   const gate = page.getByRole('dialog', { name: 'Your race weekend, your way' });
   await expect(gate).toBeVisible();
   await expect(gate).toContainText('My Pit Wall is your own dashboard');
-  await expect(gate).toContainText("accounts aren't really saved yet");
-  await expect(gate.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/login?mode=signup&next=%2Fpit-wall');
-  await gate.getByRole('link', { name: 'Log in' }).click();
+  await expect(gate).toContainText('Google accounts only');
+  await expect(gate.getByRole('link', { name: 'Sign up' })).toHaveCount(0);
+  await gate.getByRole('link', { name: 'Log in with Google' }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fpit-wall$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in');
-  await expect(page.getByText("accounts aren't really saved yet")).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  // No username or password fields any more.
+  await expect(page.getByLabel('Password')).toHaveCount(0);
 });
 
-test('sign up from the pit wall, then log out and back in to the same follows', async ({ page }) => {
-  await page.goto('/pit-wall');
-  await page.getByRole('dialog').getByRole('link', { name: 'Sign up' }).click();
-  await page.getByLabel('Username').fill('lights_out');
-  await page.getByLabel('Password').fill('short');
-  await page.getByRole('button', { name: 'Sign up', exact: true }).click();
-  await expect(page.getByRole('alert')).toHaveText(/at least 8 characters/);
-  await page.getByLabel('Password').fill('boxboxbox');
-  await page.getByRole('button', { name: 'Sign up', exact: true }).click();
+test('sign in with Google from the pit wall, then log out and back in to the same follows', async ({ page }) => {
+  await fakeGoogle(page);
+  await page.goto('/login?next=%2Fpit-wall');
+  await page.getByRole('button', { name: 'Sign in with Google' }).click();
 
   await expect(page).toHaveURL(/\/pit-wall$/);
   await expect(page.getByRole('heading', { name: 'Build your pit wall' })).toBeVisible();
   await page.getByRole('button', { name: 'Norris', exact: true }).click();
   await expect(page.getByTestId('pw-driver')).toHaveCount(1);
+  // Only the account ID and first name are kept.
+  expect(await page.evaluate(() => localStorage.getItem('pitbox.session.v2'))).toBe('{"id":"1001","name":"Lando"}');
 
   // Log out from the menu (phones) or the account box (wider screens).
   const toggle = page.getByRole('button', { name: 'Open menu' });
@@ -41,43 +64,31 @@ test('sign up from the pit wall, then log out and back in to the same follows', 
     await toggle.click();
     await page.getByRole('button', { name: /Log out/ }).click();
   } else {
-    await expect(account(page)).toHaveText('lights_out');
+    await expect(account(page)).toHaveText('Lando');
     await account(page).click();
     await page.getByRole('dialog', { name: 'Your account' }).getByRole('button', { name: 'Log out' }).click();
   }
   await expect(page.getByRole('dialog', { name: 'Your race weekend, your way' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Log in' }).click();
-  await page.getByLabel('Username').fill('Lights_Out');
-  await page.getByLabel('Password').fill('anything1');
-  await page.getByRole('button', { name: 'Log in', exact: true }).click();
+  await page.getByRole('link', { name: 'Log in with Google' }).click();
+  await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(page).toHaveURL(/\/pit-wall$/);
   await expect(page.getByTestId('pw-driver')).toHaveCount(1);
   await expect(page.getByTestId('pw-driver')).toContainText('Lando Norris');
 });
 
-test('the top-bar login box logs in, signs up and turns LOGIN into the username', async ({ page, isMobile }) => {
+test('the top-bar login box signs in with Google and turns LOGIN into the first name', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Phones use the menu instead of the top-bar box.');
+  await fakeGoogle(page, { name: 'Oscar' });
   await page.goto('/standings');
   await expect(account(page)).toHaveText('Login');
   await expect(account(page)).toHaveCSS('text-transform', 'uppercase');
   await account(page).click();
   const box = page.getByRole('dialog', { name: 'Log in' });
-  await expect(box.getByLabel('Username')).toBeFocused();
-  await expect(box).toContainText("accounts aren't really saved yet");
-  await box.getByLabel('Username').fill('nobody');
-  await box.getByLabel('Password').fill('whatever1');
-  await box.getByRole('button', { name: 'Log in', exact: true }).click();
-  await expect(box.getByRole('alert')).toHaveText(/No account with that username/);
-
-  // Same box, switched to sign up; what was typed is kept.
-  await box.getByRole('button', { name: 'Sign up' }).click();
-  const signUp = page.getByRole('dialog', { name: 'Sign up' });
-  await expect(signUp.getByLabel('Username')).toHaveValue('nobody');
-  await expect(signUp).toContainText("accounts aren't really saved yet");
-  await signUp.getByRole('button', { name: 'Sign up', exact: true }).click();
-  await expect(signUp).toBeHidden();
-  await expect(account(page)).toHaveText('nobody');
+  await expect(box).toContainText('Google accounts only');
+  await box.getByRole('button', { name: 'Sign in with Google' }).click();
+  await expect(box).toBeHidden();
+  await expect(account(page)).toHaveText('Oscar');
   await expect(page).toHaveURL(/\/standings$/);
 
   // Escape closes the box.
@@ -85,6 +96,15 @@ test('the top-bar login box logs in, signs up and turns LOGIN into the username'
   await expect(page.getByRole('dialog', { name: 'Your account' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Your account' })).toBeHidden();
+});
+
+test('a sign-in Google does not confirm shows an error and stays logged out', async ({ page }) => {
+  await fakeGoogle(page);
+  await page.route('**/api/auth', (route) => route.fulfill({ status: 401, json: { error: 'invalid_token' } }));
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: /couldn't confirm/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Log in');
 });
 
 test('phones log in from the menu', async ({ page, isMobile }) => {
@@ -95,9 +115,8 @@ test('phones log in from the menu', async ({ page, isMobile }) => {
 });
 
 test('?next= only goes to pages on this site', async ({ page }) => {
-  await page.goto('/login?mode=signup&next=//evil.example');
-  await page.getByLabel('Username').fill('safe_user');
-  await page.getByLabel('Password').fill('password1');
-  await page.getByRole('button', { name: 'Sign up', exact: true }).click();
+  await fakeGoogle(page);
+  await page.goto('/login?next=//evil.example');
+  await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(page).toHaveURL(/\/pit-wall$/);
 });

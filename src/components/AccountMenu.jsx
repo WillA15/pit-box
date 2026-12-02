@@ -7,7 +7,7 @@ import './AccountMenu.css';
 
 /**
  * Far right of the top bar on wide screens: LOGIN, or the username once logged in. Opens a small
- * box with the log in / sign up form, or (logged in) a link to the pit wall and Log out.
+ * box with Sign in with Google, or (logged in) a link to the pit wall and Log out.
  * Phones get the same through the menu instead (see Layout).
  */
 export default function AccountMenu() {
@@ -16,7 +16,6 @@ export default function AccountMenu() {
   // Remembers the page it was opened on, so navigating closes it.
   const [openFor, setOpenFor] = useState(null);
   const open = openFor === pathname;
-  const [mode, setMode] = useState('login');
   const rootRef = useRef(null);
   const buttonRef = useRef(null);
 
@@ -36,7 +35,6 @@ export default function AccountMenu() {
 
   const toggle = () => {
     if (open) { setOpenFor(null); return; }
-    setMode('login');
     setOpenFor(pathname);
   };
 
@@ -60,7 +58,7 @@ export default function AccountMenu() {
             id="account-box"
             className="account__box"
             role="dialog"
-            aria-label={user ? 'Your account' : mode === 'signup' ? 'Sign up' : 'Log in'}
+            aria-label={user ? 'Your account' : 'Log in'}
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
@@ -74,8 +72,8 @@ export default function AccountMenu() {
               </div>
             ) : (
               <>
-                <h2 className="account__title">{mode === 'signup' ? 'Sign up' : 'Log in'}</h2>
-                <AuthForm compact autoFocus mode={mode} onMode={setMode} onDone={() => close()} />
+                <h2 className="account__title">Log in</h2>
+                <AuthForm compact onDone={() => close()} />
               </>
             )}
           </motion.div>

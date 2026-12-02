@@ -11,7 +11,7 @@ const memoryStorage = () => {
 function setup(now = () => 1000) {
   const local = memoryStorage();
   const bookmarks = createBookmarkStore(local);
-  const auth = createAuthStore(local, (name) => bookmarks.switchAccount(name));
+  const auth = createAuthStore(local, (id) => bookmarks.switchAccount(id), { verify: async () => ({ id: '1001', name: 'Fan' }) });
   const gate = createFollowGate({ auth, bookmarks, storage: memoryStorage(), now });
   return { auth, bookmarks, gate };
 }
@@ -28,7 +28,7 @@ describe('followGate', () => {
 
   it('logged in: follows and unfollows straight away', async () => {
     const { gate, auth, bookmarks } = setup();
-    await auth.signUp('fan', 'password1');
+    await auth.signInWithGoogle('token');
     expect(gate.toggle('teams', 'ferrari', 'Ferrari')).toBe(true);
     expect(bookmarks.has('teams', 'ferrari')).toBe(true);
     gate.toggle('teams', 'ferrari', 'Ferrari');
@@ -41,18 +41,18 @@ describe('followGate', () => {
     gate.toggle('drivers', 'norris', 'Lando Norris');
     gate.remember();
     gate.close();
-    await auth.signUp('fan', 'password1');
+    await auth.signInWithGoogle('token');
     expect(bookmarks.has('drivers', 'norris')).toBe(true);
   });
 
   it('never un-follows something already saved on the account', async () => {
     const { gate, auth, bookmarks } = setup();
-    await auth.signUp('fan', 'password1');
+    await auth.signInWithGoogle('token');
     gate.toggle('drivers', 'norris', 'Lando Norris');
     await auth.logOut();
     gate.toggle('drivers', 'norris', 'Lando Norris');
     gate.remember();
-    await auth.logIn('fan', 'password1');
+    await auth.signInWithGoogle('token');
     expect(bookmarks.has('drivers', 'norris')).toBe(true);
   });
 
@@ -65,7 +65,7 @@ describe('followGate', () => {
     t = 31 * 60 * 1000;
     gate.toggle('teams', 'ferrari', 'Ferrari');
     gate.close(); // Not now: nothing remembered
-    await auth.signUp('fan', 'password1');
+    await auth.signInWithGoogle('token');
     expect(bookmarks.has('drivers', 'norris')).toBe(false);
     expect(bookmarks.has('teams', 'ferrari')).toBe(false);
   });

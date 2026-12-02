@@ -9,8 +9,7 @@ const follow = (page, drivers = [], teams = []) =>
   // Only seed once, so changes made during the test survive later navigations.
   page.addInitScript(([d, t]) => {
     if (!sessionStorage.getItem('seeded')) {
-      localStorage.setItem('pitbox.accounts.v1', JSON.stringify(['tester']));
-      localStorage.setItem('pitbox.session.v1', JSON.stringify({ username: 'tester' }));
+      localStorage.setItem('pitbox.session.v2', JSON.stringify({ id: 'tester', name: 'Tester' }));
       localStorage.setItem('pitbox.bookmarks.v1:tester', JSON.stringify({ drivers: d, teams: t }));
       sessionStorage.setItem('seeded', '1');
     }

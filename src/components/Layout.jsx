@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSeason } from '../lib/useSeason.js';
@@ -120,7 +120,7 @@ export default function Layout() {
           <p>
             Pit Box is an unofficial fan site and is not associated with Formula 1 companies or the FIA.
             Data from <a href="https://github.com/jolpica/jolpica-f1">Jolpica</a> and{' '}
-            <a href="https://openf1.org">OpenF1</a>.
+            <a href="https://openf1.org">OpenF1</a>. <Link to="/privacy">Privacy</Link>.
           </p>
         </div>
       </footer>

@@ -47,7 +47,7 @@ export function createFollowGate({ auth, bookmarks, storage, now = Date.now }) {
       emit();
       return false;
     },
-    /** The person chose Log in / Sign up: keep the follow for after they're in (it's on another page). */
+    /** The person chose Log in: keep the follow for after they're in (it's on another page). */
     remember() {
       if (prompt) writePending({ ...prompt, at: now() });
     },

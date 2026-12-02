@@ -1,86 +1,86 @@
-// Accounts, UI-only for now: there is no server yet, so this stands in for one on this device.
-// It keeps the signed-in username and the list of usernames that have signed up in
-// localStorage. Passwords are checked for shape but never stored or compared. Swap logIn /
-// signUp / logOut for real API calls later; they already return Promises like a server would.
+// Accounts: Google Sign-In only. Google's button hands the page a signed ID token; /api/auth
+// checks it with Google and answers with the account's ID and first name, which is all Pit Box
+// keeps (in localStorage). Follows are saved per account on this device (see bookmarkStore).
 import { bookmarks } from './bookmarkStore.js';
 
-const SESSION_KEY = 'pitbox.session.v1';
-const ACCOUNTS_KEY = 'pitbox.accounts.v1';
+const SESSION_KEY = 'pitbox.session.v2';
+// Left over from the old username/password preview; cleared on load.
+const OLD_KEYS = ['pitbox.session.v1', 'pitbox.accounts.v1'];
 
-export const USERNAME_RULE = '3–20 letters, numbers, dots, dashes or underscores';
-export const PASSWORD_MIN = 8;
-const USERNAME_RE = /^[a-z0-9._-]{3,20}$/i;
+export class AuthError extends Error {}
 
-export class AuthError extends Error {
-  constructor(message, field) {
-    super(message);
-    this.field = field; // 'username' | 'password' | undefined
+/** Ask our API to check the Google ID token. Resolves with { id, name }. */
+export async function verifyWithServer(credential) {
+  let res;
+  try {
+    res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ credential }),
+    });
+  } catch {
+    throw new AuthError("Couldn't reach Pit Box to finish signing in. Check your connection and try again.");
   }
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new AuthError(
+      body.error === 'not_configured'
+        ? "Google sign-in isn't set up on this copy of Pit Box yet."
+        : "Google couldn't confirm that sign-in. Please try again.",
+    );
+  }
+  return body;
 }
 
-export function createAuthStore(storage, onAccount = () => {}) {
-  const listeners = new Set();
-  const readJson = (k, fallback) => {
-    try { return JSON.parse(storage?.getItem(k) ?? 'null') ?? fallback; } catch { return fallback; }
-  };
-  const writeJson = (k, v) => {
-    try { if (v == null) storage?.removeItem?.(k); else storage?.setItem(k, JSON.stringify(v)); } catch { /* storage blocked */ }
-  };
-  const readUser = () => {
-    const s = readJson(SESSION_KEY, null);
-    return typeof s?.username === 'string' ? s.username : null;
-  };
-  const accounts = () => {
-    const list = readJson(ACCOUNTS_KEY, []);
-    return Array.isArray(list) ? list : [];
-  };
-  const known = (name) => accounts().some((a) => a.toLowerCase() === name.toLowerCase());
+const isProfile = (p) => typeof p?.id === 'string' && p.id && typeof p.name === 'string';
 
-  let user = readUser();
-  onAccount(user);
+export function createAuthStore(storage, onAccount = () => {}, { verify = verifyWithServer } = {}) {
+  const listeners = new Set();
+  const read = () => {
+    try {
+      const s = JSON.parse(storage?.getItem(SESSION_KEY) ?? 'null');
+      return isProfile(s) ? { id: s.id, name: s.name } : null;
+    } catch { return null; }
+  };
+  const write = (v) => {
+    try { if (v == null) storage?.removeItem?.(SESSION_KEY); else storage?.setItem(SESSION_KEY, JSON.stringify(v)); } catch { /* storage blocked */ }
+  };
+  try { OLD_KEYS.forEach((k) => storage?.removeItem?.(k)); } catch { /* storage blocked */ }
+
+  let user = read();
+  onAccount(user?.id ?? null);
 
   const set = (next) => {
     user = next;
-    writeJson(SESSION_KEY, next ? { username: next } : null);
-    onAccount(next);
+    write(next);
+    onAccount(next?.id ?? null);
     listeners.forEach((fn) => fn());
   };
 
-  function check(username, password, { creating }) {
-    const name = username.trim();
-    if (!name) throw new AuthError('Enter your username.', 'username');
-    if (creating && !USERNAME_RE.test(name)) throw new AuthError(`Usernames are ${USERNAME_RULE}.`, 'username');
-    if (!password) throw new AuthError('Enter your password.', 'password');
-    if (creating && password.length < PASSWORD_MIN) throw new AuthError(`Use at least ${PASSWORD_MIN} characters.`, 'password');
-    return name;
-  }
-
   return {
+    /** { id, name } of the signed-in Google account, or null. */
     get: () => user,
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
-    async logIn(username, password) {
-      const name = check(username, password, { creating: false });
-      if (!known(name)) throw new AuthError('No account with that username. Sign up to create one.', 'username');
-      set(accounts().find((a) => a.toLowerCase() === name.toLowerCase()));
-      return user;
-    },
-    async signUp(username, password) {
-      const name = check(username, password, { creating: true });
-      if (known(name)) throw new AuthError('That username is taken. Log in instead?', 'username');
-      writeJson(ACCOUNTS_KEY, [...accounts(), name]);
-      set(name);
+    /** Finish a Google sign-in with the ID token from Google's button. */
+    async signInWithGoogle(credential) {
+      if (!credential) throw new AuthError('Google sign-in was cancelled.');
+      const profile = await verify(credential);
+      if (!isProfile(profile)) throw new AuthError("Google couldn't confirm that sign-in. Please try again.");
+      set({ id: profile.id, name: profile.name });
       return user;
     },
     async logOut() {
+      // Stop Google from signing the same account straight back in.
+      try { globalThis.google?.accounts?.id?.disableAutoSelect(); } catch { /* script not loaded */ }
       set(null);
     },
     /** Re-read storage (another tab logged in or out). */
     refresh() {
-      const next = readUser();
-      if (next !== user) { user = next; onAccount(next); listeners.forEach((fn) => fn()); }
+      const next = read();
+      if (next?.id !== user?.id) { user = next; onAccount(next?.id ?? null); listeners.forEach((fn) => fn()); }
     },
   };
 }
@@ -89,7 +89,7 @@ const safeStorage = (() => {
   try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }
 })();
 
-export const auth = createAuthStore(safeStorage, (name) => bookmarks.switchAccount(name));
+export const auth = createAuthStore(safeStorage, (id) => bookmarks.switchAccount(id));
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => { if (e.key === SESSION_KEY) auth.refresh(); });

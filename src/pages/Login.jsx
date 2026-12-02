@@ -3,19 +3,12 @@ import { useAuth, safeNext } from '../lib/useAuth.js';
 import AuthForm from '../components/AuthForm.jsx';
 import './Login.css';
 
-/** /login: log in or sign up (?mode=signup), then go back to ?next= (the pit wall by default). */
+/** /login: sign in with Google, then go back to ?next= (the pit wall by default). */
 export default function Login() {
   const { user, logOut } = useAuth();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const navigate = useNavigate();
-  const mode = params.get('mode') === 'signup' ? 'signup' : 'login';
   const next = safeNext(params.get('next'));
-
-  const setMode = (m) => {
-    const p = new URLSearchParams(params);
-    if (m === 'signup') p.set('mode', 'signup'); else p.delete('mode');
-    setParams(p, { replace: true });
-  };
 
   return (
     <section className="page login">
@@ -31,13 +24,12 @@ export default function Login() {
           </>
         ) : (
           <>
-            <h1 className="login__title">{mode === 'signup' ? 'Sign up' : 'Log in'}</h1>
+            <h1 className="login__title">Log in</h1>
             <p className="muted login__lede">
-              {mode === 'signup'
-                ? 'Create an account to keep the drivers and teams you follow on your own pit wall.'
-                : 'Log in to see your pit wall and the drivers and teams you follow.'}
+              Sign in with your Google account to see your pit wall and the drivers and teams you follow.
+              First time here? Signing in sets up your pit wall.
             </p>
-            <AuthForm key={mode} autoFocus mode={mode} onMode={setMode} onDone={() => navigate(next, { replace: true })} />
+            <AuthForm onDone={() => navigate(next, { replace: true })} />
           </>
         )}
       </div>

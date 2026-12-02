@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { auth } from './authStore.js';
 
-/** The signed-in username (or null), plus the actions. */
+/** The signed-in account's first name (or null), the account itself, plus the actions. */
 export function useAuth() {
-  const user = useSyncExternalStore(auth.subscribe, auth.get, auth.get);
-  return { user, logIn: auth.logIn, signUp: auth.signUp, logOut: auth.logOut };
+  const account = useSyncExternalStore(auth.subscribe, auth.get, auth.get);
+  return { user: account?.name ?? null, account, signInWithGoogle: auth.signInWithGoogle, logOut: auth.logOut };
 }
 
 /** Only same-site paths, so ?next= can't send someone off to another site. */

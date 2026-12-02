@@ -1,99 +1,108 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../lib/useAuth.js';
-import { PASSWORD_MIN, USERNAME_RULE } from '../lib/authStore.js';
 import './AuthForm.css';
 
-/** Accounts have no server yet: say so wherever someone logs in or signs up. */
+// From Google Cloud Console (APIs & Services > Credentials > OAuth client ID, "Web application").
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
+/** What signing in with Google shares, shown wherever someone logs in. */
 export function PreviewNote({ className = '' }) {
   return (
     <p className={`auth-note ${className}`.trim()}>
-      <b>Preview:</b> accounts aren't really saved yet. Yours only works in this browser on this device,
-      and passwords aren't checked, so don't reuse a real one.
+      <b>Google accounts only.</b> Pit Box only keeps your first name and an account ID, never your
+      email or password. The drivers and teams you follow are saved in this browser.
     </p>
   );
 }
 
+// Load Google's sign-in script once, the first time a button is shown.
+let gisReady = null;
+function loadGoogle() {
+  gisReady ??= new Promise((resolve, reject) => {
+    if (window.google?.accounts?.id) { resolve(window.google); return; }
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.onload = () => resolve(window.google);
+    s.onerror = () => { gisReady = null; reject(new Error("Google sign-in couldn't load. Check your connection or ad blocker, then try again.")); };
+    document.head.append(s);
+  });
+  return gisReady;
+}
+// Google calls one callback for the whole page; it goes to whichever button is on screen.
+let onCredential = null;
+let initialized = false;
+
 /**
- * Username + password form for logging in or signing up. Used in the top-bar box and on the
- * /login page. `mode` is 'login' or 'signup'; `onMode` switches it; `onDone(username)` runs after success.
+ * "Sign in with Google" for the top-bar box and the /login page. Signing in the first time
+ * creates the account, so there's no separate sign up. `onDone(name)` runs after success.
  */
-export default function AuthForm({ mode, onMode, onDone, autoFocus = false, compact = false }) {
-  const { logIn, signUp } = useAuth();
-  const id = useId();
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+export default function AuthForm({ onDone, compact = false }) {
+  const { signInWithGoogle } = useAuth();
+  const buttonRef = useRef(null);
+  const doneRef = useRef(onDone);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const userRef = useRef(null);
-  const passRef = useRef(null);
-  const signingUp = mode === 'signup';
 
-  useEffect(() => { if (autoFocus) userRef.current?.focus(); }, [autoFocus]);
+  useEffect(() => { doneRef.current = onDone; }, [onDone]);
 
-  const switchMode = (m) => { setError(null); onMode(m); };
-
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      const name = await (signingUp ? signUp : logIn)(username, password);
-      onDone?.(name);
-    } catch (err) {
-      setError(err);
-      (err.field === 'password' ? passRef : userRef).current?.focus();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const errorId = `${id}-error`;
-  const fieldProps = (field) => ({
-    'aria-invalid': error?.field === field || undefined,
-    'aria-describedby': [error?.field === field && errorId, signingUp && `${id}-${field}-hint`].filter(Boolean).join(' ') || undefined,
-  });
+  useEffect(() => {
+    if (!CLIENT_ID) return undefined;
+    let live = true;
+    const mine = async ({ credential }) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const account = await signInWithGoogle(credential);
+        doneRef.current?.(account.name);
+      } catch (err) {
+        if (live) setError(err);
+      } finally {
+        if (live) setBusy(false);
+      }
+    };
+    onCredential = mine;
+    loadGoogle().then(
+      (google) => {
+        if (!live || !buttonRef.current) return;
+        if (!initialized) {
+          google.accounts.id.initialize({
+            client_id: CLIENT_ID,
+            callback: (response) => onCredential?.(response),
+            ux_mode: 'popup',
+            auto_select: false,
+            cancel_on_tap_outside: true,
+          });
+          initialized = true;
+        }
+        google.accounts.id.renderButton(buttonRef.current, {
+          type: 'standard',
+          theme: 'filled_black',
+          size: 'large',
+          text: 'signin_with',
+          shape: 'rectangular',
+          logo_alignment: 'left',
+          width: Math.min(400, Math.max(200, buttonRef.current.offsetWidth || 280)),
+        });
+      },
+      (err) => { if (live) setError(err); },
+    );
+    return () => {
+      live = false;
+      if (onCredential === mine) onCredential = null;
+    };
+  }, [signInWithGoogle]);
 
   return (
-    <form className={`auth-form${compact ? ' auth-form--compact' : ''}`} onSubmit={submit} noValidate>
-      <div className="auth-form__field">
-        <label htmlFor={`${id}-user`}>Username</label>
-        <input
-          ref={userRef}
-          id={`${id}-user`}
-          name="username"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          {...fieldProps('username')}
-        />
-        {signingUp && <small id={`${id}-username-hint`} className="muted">{USERNAME_RULE}</small>}
-      </div>
-      <div className="auth-form__field">
-        <label htmlFor={`${id}-pass`}>Password</label>
-        <input
-          ref={passRef}
-          id={`${id}-pass`}
-          name="password"
-          type="password"
-          autoComplete={signingUp ? 'new-password' : 'current-password'}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          {...fieldProps('password')}
-        />
-        {signingUp && <small id={`${id}-password-hint`} className="muted">At least {PASSWORD_MIN} characters</small>}
-      </div>
-      <p id={errorId} className="auth-form__error" role="alert">{error?.message}</p>
-      <div className="auth-form__actions">
-        <button type="submit" className="btn btn--primary" disabled={busy}>
-          {signingUp ? 'Sign up' : 'Log in'}
-        </button>
-        <button type="button" className="btn" onClick={() => switchMode(signingUp ? 'login' : 'signup')}>
-          {signingUp ? 'Log in instead' : 'Sign up'}
-        </button>
-      </div>
+    <div className={`auth-form${compact ? ' auth-form--compact' : ''}`}>
+      {CLIENT_ID ? (
+        <div ref={buttonRef} className="auth-form__google" aria-busy={busy || undefined} />
+      ) : (
+        <p className="auth-form__error" role="alert">Google sign-in isn't set up on this copy of Pit Box yet.</p>
+      )}
+      {busy && <p className="muted auth-form__status" role="status">Signing you in…</p>}
+      <p className="auth-form__error" role="alert">{error?.message}</p>
       <PreviewNote />
-    </form>
+    </div>
   );
 }

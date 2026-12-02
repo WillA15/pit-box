@@ -36,6 +36,17 @@ npm run lint       # ESLint on src/ and api/
 npm run build      # production build into dist/
 ```
 
+## Google sign-in
+Logging in (to follow drivers and teams on My Pit Wall) uses Google accounts only. The Google
+button gives the page a signed ID token; `api/auth.js` checks it with Google and returns just the
+account ID and first name, which the browser keeps. Follows are saved in that browser.
+
+To turn it on, create an OAuth client ID in Google Cloud Console (APIs & Services > Credentials >
+Create credentials > OAuth client ID > Web application) and add each address the site runs on as an
+Authorized JavaScript origin (for example `http://localhost:5173` and the Vercel URL). Then set
+`VITE_GOOGLE_CLIENT_ID` in `.env.local` (see `.env.example`) and in Vercel's Environment Variables,
+and redeploy. Without it, the log in box says Google sign-in isn't set up.
+
 ## Refresh the snapshot after a race
 A GitHub Actions workflow (`.github/workflows/snapshot.yml`) checks every 6 hours for new race or
 sprint results. When it finds some, it rebuilds the snapshot and pushes it to `main`, which redeploys
@@ -60,6 +71,8 @@ Vite, React, React Router, Framer Motion and Recharts. Serverless functions in `
 fetch and cache the data.
 
 ## Known limitations
+- Follows are stored in the browser, so signing in with the same Google account on another device
+  starts with an empty pit wall.
 - The snapshot is refreshed on a schedule, so it can be a few hours or more behind new results until
   the next successful run.
 - A race that has no snapshot file shows "Loading" until the live request finishes, which can take several seconds.

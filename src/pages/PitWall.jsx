@@ -97,11 +97,10 @@ function LoginGate() {
                 My Pit Wall is your own dashboard. Follow the drivers and teams you care about and see their
                 standings, recent results, points race and news together, with a countdown to the next race.
               </p>
-              <p className="muted">Log in to see your saved drivers and teams, or sign up to start your own.</p>
+              <p className="muted">Log in with your Google account to see your saved drivers and teams, or to start your own.</p>
             </div>
             <div className="pw-gate__actions">
-              <Link className="btn btn--primary" to={`/login?next=${next}`}>Log in</Link>
-              <Link className="btn" to={`/login?mode=signup&next=${next}`}>Sign up</Link>
+              <Link className="btn btn--primary" to={`/login?next=${next}`}>Log in with Google</Link>
             </div>
             <PreviewNote />
             <button type="button" className="pw-gate__later" onClick={leave}>Not now</button>
@@ -186,7 +185,7 @@ function PitWallBody({ season, user }) {
       )}
 
       <YourNews season={season} follows={{ drivers: bm.drivers, teams: bm.teams }} />
-      <p className="source-note">Logged in as {user}. Accounts are a preview for now, so your follows are saved on this device.</p>
+      <p className="source-note">Logged in with Google as {user}. Your follows are saved in this browser.</p>
     </>
   );
 }

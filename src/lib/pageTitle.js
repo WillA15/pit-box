@@ -10,6 +10,7 @@ const STATIC = {
   '/constructors': 'Constructors',
   '/pit-wall': 'My Pit Wall',
   '/login': 'Log in',
+  '/privacy': 'Privacy',
 };
 
 export function pageTitle(pathname, season) {
