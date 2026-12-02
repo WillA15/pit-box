@@ -29,22 +29,36 @@ function loadGoogle() {
   });
   return gisReady;
 }
+// Safari's pop-up blocking can stop Google's sign-in window from opening or reporting back, so
+// Safari signs in by going to Google and coming back instead (api/auth.js handles the return).
+export function prefersRedirect(ua = typeof navigator !== 'undefined' ? navigator.userAgent : '') {
+  return /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|FxiOS|EdgiOS|Edg\/|OPR\/|Android/.test(ua);
+}
+const REDIRECT = prefersRedirect();
+
 // Google calls one callback for the whole page; it goes to whichever button is on screen.
 let onCredential = null;
 let initialized = false;
 
 /**
  * "Sign in with Google" for the top-bar box and the /login page. Signing in the first time
- * creates the account, so there's no separate sign up. `onDone(name)` runs after success.
+ * creates the account, so there's no separate sign up. `onDone(name)` runs after a pop-up
+ * sign-in; after a redirect sign-in (Safari) the page reloads at `next` (default: this page).
  */
-export default function AuthForm({ onDone, compact = false }) {
+export default function AuthForm({ onDone, next, compact = false, error: startError = null }) {
   const { signInWithGoogle } = useAuth();
   const buttonRef = useRef(null);
   const doneRef = useRef(onDone);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(startError);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { doneRef.current = onDone; }, [onDone]);
+
+  // Redirect sign-in leaves the page, so remember where to come back to.
+  useEffect(() => {
+    if (!REDIRECT) return;
+    try { sessionStorage.setItem('pitbox.authNext', next ?? window.location.pathname + window.location.search); } catch { /* blocked storage */ }
+  }, [next]);
 
   useEffect(() => {
     if (!CLIENT_ID) return undefined;
@@ -69,7 +83,9 @@ export default function AuthForm({ onDone, compact = false }) {
           google.accounts.id.initialize({
             client_id: CLIENT_ID,
             callback: (response) => onCredential?.(response),
-            ux_mode: 'popup',
+            ...(REDIRECT
+              ? { ux_mode: 'redirect', login_uri: `${window.location.origin}/api/auth` }
+              : { ux_mode: 'popup' }),
             auto_select: false,
             cancel_on_tap_outside: true,
           });

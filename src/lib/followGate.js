@@ -30,6 +30,8 @@ export function createFollowGate({ auth, bookmarks, storage, now = Date.now }) {
     if (prompt) { prompt = null; emit(); }
   }
   auth.subscribe(onAuthChange);
+  // Already logged in when the page loads (a redirect sign-in): save what was clicked before.
+  onAuthChange();
 
   return {
     get: () => prompt,

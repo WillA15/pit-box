@@ -89,3 +89,17 @@ describe('safeNext', () => {
     expect(safeNext(null)).toBe('/pit-wall');
   });
 });
+
+describe('prefersRedirect', () => {
+  it('uses redirect sign-in for Safari only', async () => {
+    const { prefersRedirect } = await import('../../src/components/AuthForm.jsx');
+    const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Safari/605.1.15';
+    const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Mobile/15E148 Safari/604.1';
+    const chrome = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+    const chromeIos = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/140.0 Mobile/15E148 Safari/604.1';
+    const android = 'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36';
+    expect(prefersRedirect(mac)).toBe(true);
+    expect(prefersRedirect(iphone)).toBe(true);
+    expect([chrome, chromeIos, android, ''].map((ua) => prefersRedirect(ua))).toEqual([false, false, false, false]);
+  });
+});

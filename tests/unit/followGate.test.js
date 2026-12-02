@@ -70,3 +70,19 @@ describe('followGate', () => {
     expect(bookmarks.has('teams', 'ferrari')).toBe(false);
   });
 });
+
+describe('followGate after a redirect sign-in', () => {
+  it('saves the follow that was clicked before leaving for Google', async () => {
+    const local = memoryStorage();
+    const session = memoryStorage();
+    const bookmarks = createBookmarkStore(local);
+    const before = createFollowGate({ auth: createAuthStore(local, (id) => bookmarks.switchAccount(id)), bookmarks, storage: session, now: () => 1000 });
+    before.toggle('drivers', 'norris', 'Lando Norris');
+    before.remember();
+    // Back from Google: the account is already saved when the page loads.
+    local.setItem('pitbox.session.v2', JSON.stringify({ id: '1001', name: 'Fan' }));
+    const bm = createBookmarkStore(local);
+    createFollowGate({ auth: createAuthStore(local, (id) => bm.switchAccount(id)), bookmarks: bm, storage: session, now: () => 2000 });
+    expect(bm.has('drivers', 'norris')).toBe(true);
+  });
+});

@@ -29,7 +29,11 @@ export default function Login() {
               Sign in with your Google account to see your pit wall and the drivers and teams you follow.
               First time here? Signing in sets up your pit wall.
             </p>
-            <AuthForm onDone={() => navigate(next, { replace: true })} />
+            <AuthForm
+              next={next}
+              onDone={() => navigate(next, { replace: true })}
+              error={params.get('error') === 'google' ? { message: "Google couldn't confirm that sign-in. Please try again." } : null}
+            />
           </>
         )}
       </div>

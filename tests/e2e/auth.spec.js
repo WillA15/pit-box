@@ -120,3 +120,21 @@ test('?next= only goes to pages on this site', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await expect(page).toHaveURL(/\/pit-wall$/);
 });
+
+test.describe('Safari', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Safari/605.1.15' });
+
+  test('signs in by going to Google and back instead of a pop-up', async ({ page }) => {
+    await fakeGoogle(page);
+    await page.goto('/login?next=%2Fstandings');
+    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+    const setup = await page.evaluate(() => ({ mode: window.__gsi.ux_mode, uri: window.__gsi.login_uri, next: sessionStorage.getItem('pitbox.authNext') }));
+    expect(setup).toEqual({ mode: 'redirect', uri: new URL('/api/auth', page.url()).href, next: '/standings' });
+  });
+
+  test('a redirect sign-in Google did not confirm comes back to log in with a message', async ({ page }) => {
+    await fakeGoogle(page);
+    await page.goto('/login?error=google&next=%2Fpit-wall');
+    await expect(page.getByRole('alert').filter({ hasText: /couldn't confirm/ })).toBeVisible();
+  });
+});
