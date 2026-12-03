@@ -29,9 +29,38 @@ test('filter by team keeps the choice in the address, and tags open profiles', a
   await expect(page).toHaveURL(/\/news$/);
 });
 
-test('Following shows stories about what you follow, or how to start', async ({ page }) => {
+test('team and driver filters work together and stay in the address', async ({ page }) => {
+  await page.goto('/news');
+  await page.getByLabel('Team').selectOption('ferrari');
+  await page.getByLabel('Driver').selectOption('hamilton');
+  await expect(page).toHaveURL(/\/news\?team=ferrari&driver=hamilton$/);
+  const stories = page.getByTestId('news-story');
+  await expect(stories.first()).toBeVisible();
+  for (const story of await stories.all()) await expect(story.locator('.news-feed__tag', { hasText: 'Hamilton' })).toBeVisible();
+  await page.getByLabel('Team').selectOption('');
+  await expect(page).toHaveURL(/\/news\?driver=hamilton$/);
+  await expect(page.getByLabel('Driver')).toHaveValue('hamilton');
+  await page.getByRole('button', { name: 'All stories' }).click();
+  await expect(page).toHaveURL(/\/news$/);
+  await expect(page.getByLabel('Driver')).toHaveValue('');
+});
+
+test('Following with nothing followed opens a popup pointing to the Pit Wall', async ({ page }) => {
+  await page.goto('/news');
+  await page.getByRole('button', { name: 'Following' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Your Pit Wall is empty' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Build your Pit Wall' })).toHaveClass(/btn--primary/);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/news$/);
+  await page.getByRole('button', { name: 'Following' }).click();
+  await dialog.getByRole('link', { name: 'Build your Pit Wall' }).click();
+  await expect(page).toHaveURL(/\/pit-wall$/);
+});
+
+test('Following shows stories about what you follow', async ({ page }) => {
   await page.goto('/news?show=following');
-  await expect(page.getByText("You aren't following anyone yet")).toBeVisible();
   await page.evaluate(() => localStorage.setItem('pitbox.bookmarks.v1', JSON.stringify({ drivers: ['antonelli'], teams: [] })));
   await page.reload();
   const first = page.getByTestId('news-story').first();

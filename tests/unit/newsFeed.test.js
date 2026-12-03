@@ -50,3 +50,24 @@ describe('buildNewsFeed', () => {
     expect(filterNewsFeed(feed, 'following')).toEqual([]);
   });
 });
+
+describe('narrowNewsFeed', async () => {
+  const { narrowNewsFeed } = await import('../../src/lib/newsFeed.js');
+  const feed = buildNewsFeed([
+    ...items,
+    item('Hamilton and Verstappen clash at Ferrari test', 'Autosport', 5),
+  ], season);
+
+  it('filters by driver, by team, or by both at once', () => {
+    expect(narrowNewsFeed(feed, {})).toHaveLength(feed.length);
+    expect(narrowNewsFeed(feed, { driver: 'max_verstappen' }).map((s) => s.lead.source)).toEqual(['Autosport', 'Autosport']);
+    expect(narrowNewsFeed(feed, { team: 'ferrari' }).map((s) => s.lead.title)).toEqual([
+      'Ferrari confirms new technical director',
+      'Hamilton and Verstappen clash at Ferrari test',
+    ]);
+    expect(narrowNewsFeed(feed, { team: 'ferrari', driver: 'max_verstappen' }).map((s) => s.lead.title)).toEqual([
+      'Hamilton and Verstappen clash at Ferrari test',
+    ]);
+    expect(narrowNewsFeed(feed, { team: 'haas', driver: 'max_verstappen' })).toEqual([]);
+  });
+});

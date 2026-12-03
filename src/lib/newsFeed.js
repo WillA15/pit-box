@@ -42,3 +42,14 @@ export function filterNewsFeed(feed, filter, follows = { drivers: [], teams: [] 
   }
   return feed.filter((s) => s.tags.some((x) => x.team === filter));
 }
+
+/**
+ * Narrow the feed by a team and/or a driver. Both set: only stories that match both (a story about
+ * the driver that also concerns the team or one of its drivers). Neither set: the whole feed.
+ */
+export function narrowNewsFeed(feed, { team = null, driver = null } = {}) {
+  let out = feed;
+  if (team) out = filterNewsFeed(out, team);
+  if (driver) out = out.filter((s) => s.tags.some((x) => x.kind === 'drivers' && x.id === driver));
+  return out;
+}

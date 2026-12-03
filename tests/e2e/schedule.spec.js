@@ -84,3 +84,12 @@ test('the next race counts down to its next session; calendar buttons sit togeth
   await expect(buttons).toHaveText(['Subscribe to calendar', 'Copy link for Google Calendar', 'Download remaining races']);
   await expect(buttons.nth(2)).toHaveClass(/btn--outline/);
 });
+
+test('a race row rises when hovered', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'No hover on phones.');
+  await page.goto('/schedule');
+  const link = page.getByTestId('schedule-row').nth(1).getByRole('link');
+  await link.scrollIntoViewIfNeeded();
+  await link.hover();
+  await expect(link).toHaveCSS('translate', '0px -6px');
+});

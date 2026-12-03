@@ -264,11 +264,8 @@ function StandingsBody({ season }) {
                   {ch > 0 ? `▲${ch}` : ch < 0 ? `▼${-ch}` : '–'}
                 </span>
                 <span className="standings__name">
-                  {kind === 'drivers' ? (
-                    <Link to={`/drivers/${r.id}`}>{nameOf(r.id)}</Link>
-                  ) : (
-                    nameOf(r.id)
-                  )}
+                  {/* The name link stretches over the whole row (see .standings__link in the CSS). */}
+                  <Link className="standings__link" to={kind === 'drivers' ? `/drivers/${r.id}` : `/constructors/${r.id}`}>{nameOf(r.id)}</Link>
                   {kind === 'drivers' && <small className="muted">{teamShortName(r.constructorId, season.constructors[r.constructorId]?.name)}</small>}
                   {isChampion && (
                     <Trophy

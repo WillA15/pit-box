@@ -120,3 +120,49 @@ test('the race name links to its track page, rising and turning red on hover', a
   await link.click();
   await expect(page).toHaveURL(/\/tracks\/6$/);
 });
+
+test('driver and team rows rise on hover with a glow in their team colour', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'No hover on phones.');
+  const check = async (row) => {
+    await row.scrollIntoViewIfNeeded();
+    await row.locator('.standings__pts').hover({ force: true }); // the row's link covers this cell
+    await expect(row).toHaveCSS('translate', '0px -6px');
+    // The first shadow is the underglow, drawn in the row's own --team colour.
+    const { team, shadow } = await row.evaluate((el) => {
+      const probe = document.createElement('span');
+      probe.style.color = getComputedStyle(el).getPropertyValue('--team');
+      el.append(probe);
+      const team = getComputedStyle(probe).color;
+      probe.remove();
+      return { team, shadow: getComputedStyle(el).boxShadow };
+    });
+    expect(shadow.startsWith(team)).toBe(true);
+    // The name turns the same colour as the glow.
+    await expect(row.locator('.standings__link')).toHaveCSS('color', team);
+  };
+  const rows = page.getByTestId('standings-row');
+  await check(rows.nth(0));
+  await check(rows.nth(4));
+  await page.getByRole('button', { name: 'Constructors' }).click();
+  await expect(rows).toHaveCount(constructorCount);
+  await check(rows.nth(1));
+});
+
+test('clicking anywhere on a row opens that driver or team; the star still only follows', async ({ page }) => {
+  const rows = page.getByTestId('standings-row');
+  const row = rows.nth(2);
+  const to = await row.locator('.standings__link').getAttribute('href');
+  expect(to).toMatch(/^\/drivers\//);
+  await row.locator('.follow-star').click();
+  await expect(page).toHaveURL(/\/standings/);
+  await row.locator('.follow-star').click(); // unfollow again
+  await row.locator('.standings__pts').click({ force: true }); // lands on the link over the cell
+  await expect(page).toHaveURL(new RegExp(`${to}$`));
+
+  await page.goto('/standings?view=constructors');
+  const team = rows.nth(1);
+  const teamTo = await team.locator('.standings__link').getAttribute('href');
+  expect(teamTo).toMatch(/^\/constructors\//);
+  await team.locator('.standings__gap').click({ force: true });
+  await expect(page).toHaveURL(new RegExp(`${teamTo}$`));
+});

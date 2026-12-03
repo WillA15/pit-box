@@ -18,12 +18,31 @@
 .standings__row--followed { box-shadow: inset 0 0 0 1px var(--sprint); }
 .standings__row--team-followed { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sprint) 40%, transparent); }
 .standings__pos { font: 800 1.3rem/1 var(--font-head); }
+/* Each driver or team row rises on hover with an underglow in its team colour, like the news boxes.
+   `translate`, not `transform`: Framer Motion owns `transform` for the reordering animation. */
+.standings__row:not(.standings__row--head) {
+  --glow: 0 18px 34px -16px var(--team), 0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s;
+}
+.standings__row:not(.standings__row--head):is(:hover, :focus-within) { z-index: 1; translate: 0 -6px; box-shadow: var(--glow); }
+.standings__row--followed:is(:hover, :focus-within) { box-shadow: inset 0 0 0 1px var(--sprint), var(--glow); }
+.standings__row--team-followed:is(:hover, :focus-within) { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sprint) 40%, transparent), var(--glow); }
+@media (prefers-reduced-motion: reduce) {
+  .standings__row:not(.standings__row--head):is(:hover, :focus-within) { translate: none; }
+}
 .standings__change { font-size: 0.8rem; color: var(--muted); }
 .standings__change.up { color: var(--good); }
 .standings__change.down { color: var(--bad); }
 .standings__name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
-.standings__name a { text-decoration: none; font-weight: 600; }
-.standings__name a:hover { color: var(--accent-text); }
+.standings__name a { text-decoration: none; font-weight: 600; transition: color 0.22s; }
+/* The whole row opens the driver or team: the name link covers it, and the follow star and the
+   trophy's tooltip sit above. On hover the name takes the row's team colour, like its underglow. */
+.standings__row:not(.standings__row--head) { cursor: pointer; }
+.standings__link::after { content: ''; position: absolute; inset: 0; }
+.standings__link:focus-visible { outline: none; }
+.standings__row:has(.standings__link:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.standings__row .follow-star, .standings__row .trophy { position: relative; z-index: 2; }
+.standings__row:is(:hover, :focus-within) .standings__link { color: var(--team); }
 .standings__name small { font-size: 0.8rem; }
 .standings__pts { font: 800 1.2rem/1 var(--font-head); text-align: right; }
 .standings__gap, .standings__wins { text-align: right; font-size: 0.9rem; }
