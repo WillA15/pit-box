@@ -96,11 +96,13 @@ test('Grand Prix tab shows the starting grid in grid order', async ({ page }) =>
   await expect(boxes).toHaveCount(results.filter((r) => r.grid > 0).length);
 });
 
-test('upcoming race shows a countdown instead of results', async ({ page }) => {
+test('upcoming race shows its session times and a countdown instead of results', async ({ page }) => {
   await page.goto(`/tracks/${next.round}?now=${NOW}`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(next.name);
-  await expect(page.getByRole('timer')).toBeVisible();
-  await expect(page.getByText(/appear here after the race/)).toBeVisible();
+  const weekend = page.getByTestId('weekend-panel');
+  await expect(weekend.getByRole('timer')).toBeVisible();
+  await expect(weekend.locator('.sessions__row')).toHaveCount(next.sessions.length);
+  await expect(weekend.getByText(/appear here after each session that scores points/)).toBeVisible();
   await expect(page.getByTestId('race-row')).toHaveCount(0);
 });
 
@@ -195,4 +197,10 @@ test('the track search survives opening a track and going back', async ({ page }
   await page.goBack();
   await expect(page.getByRole('searchbox', { name: 'Search tracks' })).toHaveValue('spain');
   await expect(page.getByTestId('track-card')).toHaveCount(2);
+});
+
+test('after the race, before results, the page says when to expect them', async ({ page }) => {
+  const after = new Date(Date.parse(next.start) + 4 * 3600 * 1000).toISOString().replace('.000', '');
+  await page.goto(`/tracks/${next.round}?now=${after}`);
+  await expect(page.getByTestId('weekend-panel')).toContainText('Official results usually appear 1–3 hours after the chequered flag');
 });

@@ -1,11 +1,13 @@
-# Keeps the bundled fallback data (public/data) current. Every few hours it checks Jolpica for
+# Keeps the bundled fallback data (public/data) current. Hourly over race weekends (every 6 hours
+# otherwise) it checks Jolpica for
 # new race or sprint results; when there are some it rebuilds the snapshot and pushes it to main,
 # which makes Vercel redeploy. Runs with nothing new change no files and make no commit.
 name: Refresh data snapshot
 
 on:
   schedule:
-    - cron: '17 */6 * * *' # every 6 hours (UTC)
+    - cron: '17 * * * 5,6,0,1' # hourly Friday to Monday (UTC), so race weekend results land fast
+    - cron: '17 */6 * * 2,3,4' # every 6 hours the rest of the week
   workflow_dispatch: {} # "Run workflow" button on the Actions tab
 
 permissions:

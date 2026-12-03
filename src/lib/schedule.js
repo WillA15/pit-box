@@ -15,6 +15,26 @@ export function raceState(race, now = new Date()) {
   return 'upcoming';
 }
 
+const RESULTS_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Is a race weekend on now? From its first session until results are in (or a day after lights
+ * out). Results change often then, so data is cached for minutes instead of an hour.
+ */
+export function weekendActive(races, now = new Date()) {
+  const t = now.getTime();
+  return races.some((r) => {
+    if (r.status === 'completed') return false;
+    const first = Date.parse(r.sessions?.[0]?.start ?? r.start);
+    return t >= first - 60 * 60 * 1000 && t <= Date.parse(r.start) + RESULTS_WINDOW_MS;
+  });
+}
+
+/** The race weekend's next session to start (or its last one once everything has started). */
+export function nextSession(race, now = new Date()) {
+  return race.sessions.find((s) => Date.parse(s.start) > now.getTime()) ?? race.sessions.at(-1) ?? { name: 'Race', start: race.start };
+}
+
 export const FILTERS = {
   all: () => true,
   upcoming: (r) => r.status !== 'completed',

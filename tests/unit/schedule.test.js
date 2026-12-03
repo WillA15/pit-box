@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nextRace, raceState, FILTERS, podium, countdownParts } from '../../src/lib/schedule.js';
+import { nextRace, raceState, FILTERS, podium, countdownParts, nextSession, weekendActive } from '../../src/lib/schedule.js';
 import { buildICS } from '../../src/lib/ics.js';
 import { flag } from '../../src/lib/flags.js';
 
@@ -39,6 +39,19 @@ describe('schedule helpers', () => {
     expect(countdownParts(90061000)).toEqual({ days: 1, hours: 1, minutes: 1, seconds: 1 });
     expect(countdownParts(-5)).toEqual({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   });
+  it('finds the next session of a weekend, not just the race', () => {
+    expect(nextSession(races[1], new Date('2026-03-12T00:00:00Z')).name).toBe('Practice 1');
+    expect(nextSession(races[1], new Date('2026-03-13T12:00:00Z')).name).toBe('Qualifying');
+    expect(nextSession(races[1], new Date('2026-03-15T06:00:00Z')).name).toBe('Race');
+    expect(nextSession(races[1], new Date('2026-03-16T00:00:00Z')).name).toBe('Race'); // all started: the last one
+  });
+  it('knows when a race weekend is on (from an hour before the first session until results)', () => {
+    expect(weekendActive(races, new Date('2026-03-11T00:00:00Z'))).toBe(false);
+    expect(weekendActive(races, new Date('2026-03-13T06:30:00Z'))).toBe(true); // an hour before Practice 1
+    expect(weekendActive(races, new Date('2026-03-15T12:00:00Z'))).toBe(true); // awaiting results
+    expect(weekendActive(races, new Date('2026-03-17T00:00:00Z'))).toBe(false); // over a day after the race
+    expect(weekendActive(races, new Date('2026-03-08T05:00:00Z'))).toBe(false); // round 1 already has results
+  });
   it('makes flag emoji', () => {
     expect(flag('UK')).toBe('🇬🇧');
     expect(flag('Atlantis')).toBe('🏁');
@@ -60,6 +73,12 @@ describe('buildICS', () => {
   it('uses UTC times and 2h race duration', () => {
     expect(ics).toContain('DTSTART:20260308T040000Z');
     expect(ics).toContain('DTEND:20260308T060000Z');
+  });
+  it('a subscribed feed tells calendar apps how often to refresh', () => {
+    expect(ics).not.toContain('REFRESH-INTERVAL');
+    const feed = buildICS(races, { refreshHours: 6 });
+    expect(feed).toContain('REFRESH-INTERVAL;VALUE=DURATION:PT6H\r\n');
+    expect(feed).toContain('X-PUBLISHED-TTL:PT6H\r\n');
   });
   it('escapes commas in location', () => {
     expect(ics).toContain('LOCATION:Ring\\, Town\\, UK');

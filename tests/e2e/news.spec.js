@@ -46,3 +46,51 @@ test('the home page shows the latest headlines with a link to all news', async (
   await box.getByRole('link', { name: 'All news' }).click();
   await expect(page).toHaveURL(/\/news$/);
 });
+
+test('clicking anywhere on a story box opens the article; tags still open profiles', async ({ page, context }) => {
+  await page.goto('/news');
+  const story = page.getByTestId('news-story').first();
+  const href = await story.getByRole('heading').getByRole('link').getAttribute('href');
+  // Block the outlet itself: only which address opens matters here.
+  await context.route(/^https?:\/\/(?!localhost)/, (route) => route.fulfill({ body: 'article' }));
+  const box = await story.locator('.news-feed__meta').boundingBox(); // every story has this line
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.mouse.click(box.x + box.width / 2, box.y + box.height / 2),
+  ]);
+  expect(popup.url()).toBe(href);
+  await popup.close();
+
+  const tagged = page.getByTestId('news-story').filter({ has: page.locator('.news-feed__tag') }).first();
+  const tag = tagged.locator('.news-feed__tag').first();
+  const to = await tag.getAttribute('href');
+  await tag.click();
+  await expect(page).toHaveURL(new RegExp(`${to}$`));
+});
+
+test('a story box lifts on hover', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'No hover on phones.');
+  await page.goto('/news');
+  const story = page.getByTestId('news-story').first();
+  await story.hover();
+  await expect(story).toHaveCSS('translate', '0px -6px');
+});
+
+test('each home headline is a whole clickable box that lifts on hover', async ({ page, context, isMobile }) => {
+  await page.goto('/');
+  const item = page.getByTestId('headline').first();
+  const href = await item.getByRole('link').getAttribute('href');
+  await context.route(/^https?:\/\/(?!localhost)/, (route) => route.fulfill({ body: 'article' }));
+  await item.scrollIntoViewIfNeeded();
+  const box = await item.locator('small').boundingBox(); // the source line, not the title
+  const [popup] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.mouse.click(box.x + box.width / 2, box.y + box.height / 2),
+  ]);
+  expect(popup.url()).toBe(href);
+  await popup.close();
+  if (!isMobile) {
+    await item.hover();
+    await expect(item).toHaveCSS('translate', '0px -6px');
+  }
+});

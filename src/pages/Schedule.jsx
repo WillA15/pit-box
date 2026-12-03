@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useSeason } from '../lib/useSeason.js';
 import { nextRace, raceState, FILTERS, podium, weekendRange } from '../lib/schedule.js';
 import { buildICS, downloadICS } from '../lib/ics.js';
@@ -10,8 +10,8 @@ import { getNow } from '../lib/now.js';
 import { useBookmarks } from '../lib/useBookmarks.js';
 import { Loading, LoadError, SourceNote } from '../components/Status.jsx';
 import Segmented from '../components/Segmented.jsx';
-import Icon from '../components/Icon.jsx';
-import Countdown from '../components/Countdown.jsx';
+import CalendarSubscribe from '../components/CalendarSubscribe.jsx';
+import NextUp, { timeZoneName } from '../components/NextUp.jsx';
 import './Schedule.css';
 
 const FILTER_OPTIONS = [
@@ -20,11 +20,6 @@ const FILTER_OPTIONS = [
   { value: 'completed', label: 'Completed' },
   { value: 'sprint', label: 'Sprint weekends' },
 ];
-
-// A readable zone name ("Eastern Standard Time"), falling back to the id ("America/New_York").
-const tzId = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const tz = new Intl.DateTimeFormat(undefined, { timeZoneName: 'long' }).formatToParts(new Date()).find((part) => part.type === 'timeZoneName')?.value ?? tzId;
-const fmtSession = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export default function Schedule() {
   const { data, error, loading } = useSeason();
@@ -57,15 +52,13 @@ function ScheduleBody({ season }) {
 
       <div className="toolbar">
         <Segmented label="Filter races" options={FILTER_OPTIONS} value={filter} onChange={setFilter} />
-        <button
-          type="button"
-          className="btn btn--primary"
-          onClick={() => downloadICS('f1-2026-pit-box.ics', buildICS(season.races.filter((r) => r.status !== 'completed')))}
-        >
-          <Icon name="calendar" size={16} /> Add remaining races to calendar
-        </button>
+        <CalendarSubscribe
+          onDownload={() => downloadICS('f1-2026-pit-box.ics', buildICS(season.races.filter((r) => r.status !== 'completed')))}
+        />
       </div>
-      <p className="muted schedule__tz">Times shown in your time zone ({tz}).</p>
+      <p className="muted schedule__tz">
+        Times shown in your time zone ({timeZoneName}). A subscribed calendar updates by itself if a session moves.
+      </p>
 
       {filter === 'all' ? (
         <>
@@ -121,14 +114,17 @@ function ScheduleSection({ id, title, races, season, now, next }) {
 }
 
 function RaceList({ id, races, season, now, next, label }) {
+  const reduceMotion = useReducedMotion();
   return (
     <ol className="schedule" id={id} aria-label={label}>
       {races.map((race, i) => (
         <motion.li
           key={race.round}
-          initial={{ opacity: 0, x: -12 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: Math.min(i * 0.025, 0.4) }}
+          // Each round rises into place as it scrolls into view (a short stagger for rows that start on screen).
+          initial={reduceMotion ? false : { opacity: 0, y: 28 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.45, ease: [0.2, 0.8, 0.2, 1], delay: Math.min(i, 6) * 0.04 }}
           className={`schedule__row schedule__row--${raceState(race, now)}${race.round === next?.round ? ' schedule__row--next' : ''}`}
           data-testid="schedule-row"
         >
@@ -149,40 +145,6 @@ function RaceList({ id, races, season, now, next, label }) {
         </motion.li>
       ))}
     </ol>
-  );
-}
-
-function NextUp({ race, now }) {
-  const nextSession = race.sessions.find((s) => Date.parse(s.start) > now.getTime()) ?? race.sessions.at(-1);
-  return (
-    <motion.div className="panel next-up" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-      <div className="next-up__info">
-        <span className="tag">Next race · Round {race.round}</span>
-        {race.sprint && <span className="tag tag--sprint">Sprint weekend</span>}
-        <h2>
-          <span aria-hidden="true">{flag(race.country)} </span>
-          {race.name}
-        </h2>
-        <p className="muted">{race.circuitName} · {race.locality}, {race.country}</p>
-        <ul className="sessions">
-          {race.sessions.map((s) => (
-            <li key={s.name} className={`sessions__row${s.name === 'Race' ? ' is-race' : ''}${s.name.startsWith('Sprint') ? ' is-sprint' : ''}${Date.parse(s.start) < now.getTime() ? ' is-past' : ''}`}>
-              <span>{s.name}</span>
-              <time dateTime={s.start}>{fmtSession.format(new Date(s.start))}</time>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="next-up__side">
-        <Countdown to={nextSession.start} label={`${nextSession.name} in`} />
-        <div className="next-up__actions">
-          <button type="button" className="btn btn--primary" onClick={() => downloadICS(`f1-2026-round-${race.round}.ics`, buildICS([race], { sessions: 'all' }))}>
-            <Icon name="calendar" size={16} /> Add weekend
-          </button>
-          <Link className="btn btn--outline" to={`/tracks/${race.round}`}>Track Guide</Link>
-        </div>
-      </div>
-    </motion.div>
   );
 }
 

@@ -16,13 +16,13 @@ export const plural = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`;
  * "Updated 5:13 PM" for today, "Updated Nov 28, 5:13 PM" for an earlier day. One wording on every
  * page, whether the data came from the live feed or the saved snapshot.
  */
-export function updatedLabel(when, now = new Date(), locale = undefined) {
+export function updatedLabel(when, now = new Date(), locale = undefined, word = 'Updated') {
   const d = new Date(when);
-  if (Number.isNaN(d.getTime())) return 'Updated recently';
+  if (Number.isNaN(d.getTime())) return `${word} recently`;
   const time = d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
-  if (d.toDateString() === now.toDateString()) return `Updated ${time}`;
+  if (d.toDateString() === now.toDateString()) return `${word} ${time}`;
   const date = d.toLocaleDateString(locale, { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() && { year: 'numeric' }) });
-  return `Updated ${date}, ${time}`;
+  return `${word} ${date}, ${time}`;
 }
 
 /** "just now", "3h ago", "yesterday", "4 days ago". */

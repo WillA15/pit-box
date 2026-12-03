@@ -1,3 +1,5 @@
+import { weekendActive } from './schedule.js';
+
 // Hybrid data loading. The bundled snapshot renders immediately; the cached live API
 // is requested at the same time and replaces the snapshot when (and if) it arrives.
 async function fetchJSON(url, timeoutMs) {
@@ -31,13 +33,15 @@ function newer(live, snap) {
 }
 
 const STALE_MS = 10 * 60 * 1000;
+const POLL_MS = 5 * 60 * 1000;
 
 /**
  * A shared, observable resource: { data, error, loading, liveLoading }.
  * Snapshot and live load in parallel; live wins unless the snapshot is clearly newer.
- * Options: timeoutMs, fetcher, refreshOnVisible (re-fetch live when the tab is shown and data is old).
+ * Options: timeoutMs, fetcher, refreshOnVisible (re-fetch live when the tab is shown and data is old),
+ * pollWhile(data) (while it returns true, re-fetch live every 5 minutes as long as the tab is visible).
  */
-export function createResource(liveUrl, snapshotUrl, { timeoutMs = 20000, fetcher = fetchJSON, refreshOnVisible = false } = {}) {
+export function createResource(liveUrl, snapshotUrl, { timeoutMs = 20000, fetcher = fetchJSON, refreshOnVisible = false, pollWhile = null } = {}) {
   let state = { data: null, error: null, loading: true, liveLoading: Boolean(liveUrl) };
   const listeners = new Set();
   const set = (next) => { state = { ...state, ...next }; listeners.forEach((fn) => fn()); };
@@ -72,10 +76,11 @@ export function createResource(liveUrl, snapshotUrl, { timeoutMs = 20000, fetche
   }
   start();
 
-  // Fetch live data again when the tab comes back and what we have is over 10 minutes old.
-  function refreshLive() {
+  // Fetch live data again when the tab comes back and what we have is over 10 minutes old
+  // (over 4 minutes while polling during a race weekend).
+  function refreshLive(staleMs = STALE_MS) {
     const t = Date.parse(state.data?.generatedAt);
-    if (!liveUrl || state.liveLoading || !(Date.now() - t > STALE_MS)) return;
+    if (!liveUrl || state.liveLoading || !(Date.now() - t > staleMs)) return;
     set({ liveLoading: true });
     fetcher(liveUrl, timeoutMs).then(
       (d) => set({ data: newer({ ...d, source: 'live' }, state.data), liveLoading: false }),
@@ -86,6 +91,12 @@ export function createResource(liveUrl, snapshotUrl, { timeoutMs = 20000, fetche
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') refreshLive();
     });
+  }
+
+  if (pollWhile && liveUrl && typeof document !== 'undefined') {
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && state.data && pollWhile(state.data)) refreshLive(POLL_MS - 60 * 1000);
+    }, POLL_MS);
   }
 
   return {
@@ -101,7 +112,11 @@ export function resource(key, liveUrl, snapshotUrl, options) {
   return resources.get(key);
 }
 
-export const seasonResource = () => resource('season', '/api/season', '/data/season.json', { refreshOnVisible: true });
+// During a race weekend the season is re-checked every few minutes, so new results appear without a reload.
+export const seasonResource = () => resource('season', '/api/season', '/data/season.json', {
+  refreshOnVisible: true,
+  pollWhile: (season) => weekendActive(season.races ?? []),
+});
 export const raceResource = (round) => resource(`race:${round}`, `/api/race?round=${round}`, `/data/races/${round}.json`);
 // Circuit facts and outlines change rarely, so they only come from the bundled file.
 export const circuitsResource = () => resource('circuits', null, '/data/circuits.json');

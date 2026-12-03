@@ -1,7 +1,8 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useEffect, useRef } from 'react';
 import { useSeason, useRace, useCircuits, useHighlights } from '../lib/useSeason.js';
-import { raceState, podium } from '../lib/schedule.js';
+import { raceState, podium, nextSession } from '../lib/schedule.js';
 import { flag } from '../lib/flags.js';
 import { teamColor, teamShortName } from '../lib/teams.js';
 import { plural } from '../lib/format.js';
@@ -9,6 +10,7 @@ import { getNow } from '../lib/now.js';
 import { Loading, LoadError, SourceNote } from '../components/Status.jsx';
 import TrackMap from '../components/TrackMap.jsx';
 import Countdown from '../components/Countdown.jsx';
+import { SessionList, timeZoneName } from '../components/NextUp.jsx';
 import Tabs from '../components/Tabs.jsx';
 import RaceTable from '../components/RaceTable.jsx';
 import StartingGrid from '../components/StartingGrid.jsx';
@@ -95,18 +97,7 @@ function TrackBody({ season, race }) {
         <CircuitFacts circuit={circuit} race={race} />
       </div>
 
-      {!hasResults && (
-        <div className="panel track__upcoming">
-          {state === 'upcoming' ? (
-            <Countdown to={race.start} label="Race starts in" />
-          ) : state === 'live' ? (
-            <p>Race under way. Results appear here after the chequered flag.</p>
-          ) : (
-            <p>The race has finished. Results will appear here shortly.</p>
-          )}
-          <p className="muted">Results, tyre strategies and pit stops appear here after the race.</p>
-        </div>
-      )}
+      {race.status !== 'completed' && <WeekendPanel race={race} state={state} now={now} />}
 
       {hasResults && <Results season={season} race={race} />}
 
@@ -174,9 +165,50 @@ function CircuitFacts({ circuit, race }) {
   );
 }
 
+/**
+ * A race weekend that isn't finished: every session in your time zone, a countdown to the next
+ * one, and what to expect once the race is over.
+ */
+function WeekendPanel({ race, state, now }) {
+  const upNext = nextSession(race, now);
+  const raceOver = state === 'awaiting-results';
+  const raceRunning = !raceOver && Date.parse(race.start) <= now.getTime();
+  return (
+    <div className="panel track__upcoming" data-testid="weekend-panel">
+      <div className="track__weekend">
+        <div>
+          <h2 className="track__weekend-title">Weekend schedule</h2>
+          <SessionList race={race} now={now} />
+          <p className="muted track__tz">Times in your time zone ({timeZoneName}).</p>
+        </div>
+        <div className="track__weekend-side">
+          {raceOver ? (
+            <p role="status"><b>The race has finished.</b> Official results usually appear 1–3 hours after the chequered flag. This page checks for them every few minutes.</p>
+          ) : raceRunning ? (
+            <p role="status"><b>Race under way.</b> Results appear here after the chequered flag.</p>
+          ) : (
+            <Countdown to={upNext.start} label={upNext.name === 'Race' ? 'Race starts in' : `${upNext.name} in`} />
+          )}
+          <p className="muted">Results, tyre strategies and pit stops appear here after each session that scores points.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Results({ season, race }) {
   const [params, setParams] = useSearchParams();
-  const { data: detail, loading } = useRace(race.round);
+  const { data: detail, loading, liveLoading, retry } = useRace(race.round);
+  // Results can arrive (via the season's weekend polling) after this page first asked for the
+  // tyre data; ask again once, so stints and pit stops show up too.
+  const resultCount = race.results.length + race.sprintResults.length;
+  const askedFor = useRef(resultCount);
+  useEffect(() => {
+    if (resultCount > askedFor.current && !liveLoading) {
+      askedFor.current = resultCount;
+      retry();
+    }
+  }, [resultCount, liveLoading, retry]);
   const tabs = [
     ...(race.results.length ? [{ value: 'gp', label: 'Grand Prix' }] : []),
     ...(race.sprint && race.sprintResults.length ? [{ value: 'sprint', label: 'Sprint' }] : []),

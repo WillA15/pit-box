@@ -19,11 +19,13 @@ function fold(line) {
 
 /**
  * @param {Array} races  season races
- * @param {object} opts  { sessions: 'all' | 'main', now: Date }
- *   'main' = Qualifying, Sprint, Race only.
+ * @param {object} opts  { sessions: 'all' | 'main', now: Date, refreshHours }
+ *   'main' = Qualifying, Sprint, Race only. refreshHours (for a subscribed feed) tells calendar
+ *   apps how often to check for changes, so moved sessions update by themselves.
  */
-export function buildICS(races, { sessions = 'main', now = new Date() } = {}) {
+export function buildICS(races, { sessions = 'main', now = new Date(), refreshHours = null } = {}) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Pit Box//F1 2026//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:F1 2026 (Pit Box)'];
+  if (refreshHours) lines.push(`REFRESH-INTERVAL;VALUE=DURATION:PT${refreshHours}H`, `X-PUBLISHED-TTL:PT${refreshHours}H`);
   for (const race of races) {
     for (const s of race.sessions) {
       if (sessions === 'main' && !(s.name in DURATION_MIN)) continue;

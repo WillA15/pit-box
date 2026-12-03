@@ -3,18 +3,36 @@
 .news__team { display: inline-flex; align-items: center; gap: 8px; font: 600 0.8rem var(--font-head); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 .news__team select { background: var(--surface-raised); color: var(--text); border: 1px solid var(--line); padding: 7px 10px; font: 500 0.95rem var(--font-body); text-transform: none; letter-spacing: 0; }
 
-/* One row per story; the left edge takes the colour of the first team or driver it's about. */
+/* One box per story; the left edge takes the colour of the first team or driver it's about
+   (--lift is that colour too, or the site red for a story about no one in particular).
+   The whole box opens the article (the headline link stretches over it); the driver/team tags and
+   the other outlets' links sit above it. It lifts on hover like the My Pit Wall cards, using
+   `translate` because Framer Motion keeps an inline transform on each box. */
 .news-feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .news-feed__item {
+  position: relative; cursor: pointer;
   display: grid; gap: 6px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line);
   border-left: 4px solid var(--team); border-radius: var(--radius);
+  transition: translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s, border-color 0.22s;
+}
+.news-feed__item:hover, .news-feed__item:has(.news-feed__title a:focus-visible) {
+  translate: 0 -6px; border-color: color-mix(in srgb, var(--lift) 60%, var(--line)); border-left-color: var(--lift);
+  box-shadow: 0 18px 34px -16px var(--lift), 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+.news-feed__item:active { translate: 0 -2px; }
+.news-feed__item:has(.news-feed__title a:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.news-feed__title a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: 1; }
+.news-feed__title a:focus-visible { outline: none; }
+.news-feed__item:hover .news-feed__title a { color: color-mix(in srgb, var(--lift) 70%, #fff); }
+.news-feed__tag, .news-feed__also a { position: relative; z-index: 2; }
+@media (prefers-reduced-motion: reduce) {
+  .news-feed__item, .news-feed__item:hover, .news-feed__item:active { translate: none; }
 }
 .news-feed__meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--muted); }
 .news-feed__meta b { color: var(--text); }
 .news-feed__count { margin-left: auto; font: 600 0.72rem var(--font-head); text-transform: uppercase; letter-spacing: 0.05em; color: var(--sprint); }
 .news-feed__title { margin: 0; font: 600 1.08rem/1.3 var(--font-body); text-transform: none; letter-spacing: 0; font-style: normal; }
 .news-feed__title a { text-decoration: none; }
-.news-feed__title a:hover, .news-feed__title a:focus-visible { text-decoration: underline; }
 .news-feed__summary { margin: 0; font-size: 0.88rem; color: var(--muted); }
 .news-feed__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 0.8rem; }
 .news-feed__tag {
@@ -25,14 +43,31 @@
 .news-feed__also a { color: var(--text); }
 .news__more { display: flex; justify-content: center; }
 
-/* Home page: the newest few headlines. */
+/* Home page: the newest few headlines, as compact boxes that work like the News page's: the whole box
+   opens the article and lifts on hover (`translate`, so it can't clash with an inline transform). */
 .headlines { display: grid; gap: 10px; }
 .headlines__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .headlines__head h2 { margin: 0; }
-.headlines__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.headlines__list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.headlines__list li:last-child { border-bottom: 0; }
-.headlines__list a { text-decoration: none; font-weight: 600; }
-.headlines__list a:hover, .headlines__list a:focus-visible { text-decoration: underline; }
-.headlines__list small { white-space: nowrap; }
-@media (max-width: 600px) { .headlines__list li { grid-template-columns: 1fr; gap: 2px; } }
+.headlines__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.headlines__item {
+  position: relative; cursor: pointer;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline;
+  padding: 10px 14px; background: var(--surface-raised); border: 1px solid var(--line); border-left: 4px solid var(--team);
+  border-radius: var(--radius);
+  transition: translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s, border-color 0.22s;
+}
+.headlines__item:hover, .headlines__item:has(a:focus-visible) {
+  translate: 0 -6px; border-color: color-mix(in srgb, var(--lift) 60%, var(--line)); border-left-color: var(--lift);
+  box-shadow: 0 18px 34px -16px var(--lift), 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+.headlines__item:active { translate: 0 -2px; }
+.headlines__item:has(a:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.headlines__item a { text-decoration: none; font-weight: 600; transition: color 0.22s; }
+.headlines__item a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.headlines__item a:focus-visible { outline: none; }
+.headlines__item:hover a { color: color-mix(in srgb, var(--lift) 70%, #fff); }
+.headlines__item small { white-space: nowrap; }
+@media (max-width: 600px) { .headlines__item { grid-template-columns: 1fr; gap: 2px; } }
+@media (prefers-reduced-motion: reduce) {
+  .headlines__item, .headlines__item:hover, .headlines__item:active { translate: none; }
+}

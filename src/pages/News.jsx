@@ -91,7 +91,7 @@ function NewsBody({ season, news }) {
           <motion.li
             key={s.lead.link}
             className="news-feed__item"
-            style={{ '--team': s.tags[0] ? teamColor(s.tags[0].team) : 'var(--line)' }}
+            style={{ '--team': s.tags[0] ? teamColor(s.tags[0].team) : 'var(--line)', '--lift': s.tags[0] ? teamColor(s.tags[0].team) : 'var(--accent)' }}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(i, PAGE) * 0.02 }}

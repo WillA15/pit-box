@@ -59,10 +59,28 @@ test('calendar export downloads a valid .ics file', async ({ page }) => {
   await page.goto(`/schedule?now=${NOW}`);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: /Add remaining races/ }).click(),
+    page.getByRole('button', { name: 'Download remaining races' }).click(),
   ]);
   expect(download.suggestedFilename()).toBe('f1-2026-pit-box.ics');
   const text = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString());
   expect(text).toContain('BEGIN:VCALENDAR');
   expect(text).toContain(`${next.name}: Race`);
+});
+
+test('subscribe links point at the live calendar feed', async ({ page }) => {
+  await page.goto(`/schedule?now=${NOW}`);
+  const sub = page.getByRole('link', { name: 'Subscribe to calendar' });
+  await expect(sub).toHaveAttribute('href', /^webcal:\/\/[^/]+\/api\/calendar$/);
+});
+
+test('the next race counts down to its next session; calendar buttons sit together', async ({ page }) => {
+  await page.goto(`/schedule?now=${NOW}`);
+  const nextUp = page.getByTestId('next-up');
+  await expect(nextUp.getByRole('timer')).toHaveAccessibleName(new RegExp(`^${next.sessions[0].name} in`));
+  await expect(nextUp.locator('.sessions__row.is-next')).toContainText(next.sessions[0].name);
+  // No fold-outs in the list: session times live in the panel above and on each track page.
+  await expect(page.getByTestId('schedule-row').locator('details')).toHaveCount(0);
+  const buttons = page.locator('.calendar-subscribe').locator('a, button');
+  await expect(buttons).toHaveText(['Subscribe to calendar', 'Copy link for Google Calendar', 'Download remaining races']);
+  await expect(buttons.nth(2)).toHaveClass(/btn--outline/);
 });

@@ -19,7 +19,14 @@
 .track__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
 .track__facts dd, .quick-stats dd { margin: 0; }
 .track__facts .stat-tile:nth-last-child(1):nth-child(odd) { grid-column: 1 / -1; }
-.track__upcoming { display: grid; gap: 8px; justify-items: start; }
+.track__upcoming { display: grid; gap: 8px; }
+.track__weekend { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: start; }
+.track__weekend-title { margin: 0; font-size: 1.2rem; }
+.track__weekend .sessions { margin-top: 10px; }
+.track__tz { margin: 8px 0 0; font-size: 0.8rem; }
+.track__weekend-side { display: grid; gap: 10px; max-width: 360px; }
+.track__weekend-side p { margin: 0; }
+@media (max-width: 760px) { .track__weekend { grid-template-columns: 1fr; } }
 .track__results { display: grid; gap: 16px; }
 .track__panel { display: grid; gap: 16px; }
 .track__session { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }

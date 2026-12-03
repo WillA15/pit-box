@@ -27,7 +27,7 @@ test('gap meters show the decided drivers and constructors titles', async ({ pag
   await expect(teams.getByRole('img', { name: / leads on \d+ points$/ })).toBeVisible();
 });
 
-test('next race, podium and quick links (no top-three lists)', async ({ page }) => {
+test('next race and podium (no top-three lists or quick links)', async ({ page }) => {
   await page.goto(`/?now=${NOW}`);
   await expect(page.getByRole('heading', { name: new RegExp(next.name) })).toBeVisible();
   await expect(page.getByRole('timer')).toBeVisible();
@@ -35,8 +35,7 @@ test('next race, podium and quick links (no top-three lists)', async ({ page }) 
   await expect(podium.getByRole('link', { name: season.drivers[latest.results[0].driverId].familyName })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Top drivers' })).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Top constructors' })).toHaveCount(0);
-  await page.getByRole('navigation', { name: 'Explore Pit Box' }).getByRole('link', { name: /Tracks/ }).click();
-  await expect(page).toHaveURL(/\/tracks$/);
+  await expect(page.getByRole('navigation', { name: 'Explore Pit Box' })).toHaveCount(0);
 });
 
 test('following someone sets off the star burst and the nav underline follows the tab', async ({ page }) => {

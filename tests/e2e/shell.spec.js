@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 test('landing page loads season data from the snapshot fallback', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Pit Box');
-  await expect(page.locator('.landing__foot').getByText(/^Updated /)).toBeVisible();
+  await expect(page.locator('.landing__foot').getByText(/^Results through .+ \(R\d+\) · Checked /)).toBeVisible();
   await expect(page.getByText(/rounds complete/)).toBeVisible();
 });
 

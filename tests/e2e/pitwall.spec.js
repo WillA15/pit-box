@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { NOW, next } from './season-data.js';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort());
@@ -98,7 +99,32 @@ test('clicking anywhere on a driver card opens that driver, but the star still j
   await expect(page.getByTestId('pw-driver')).toHaveCount(1);
   // Click the Recent Placements row, well away from the name.
   // The card's link covers it, so click by position (as a user would) rather than on the list element.
-  const box = await page.getByTestId('pw-driver').getByLabel('Last five results').boundingBox();
+  const form = page.getByTestId('pw-driver').getByLabel('Last five results');
+  await form.scrollIntoViewIfNeeded();
+  const box = await form.boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page).toHaveURL(/\/drivers\/antonelli$/);
+});
+
+test('the whole team card opens the team page, but its Profile buttons open the drivers', async ({ page }) => {
+  await follow(page, [], ['mercedes']);
+  await page.goto('/pit-wall');
+  const card = page.getByTestId('pw-team');
+  await card.scrollIntoViewIfNeeded();
+  await card.getByRole('link', { name: /^Profile:/ }).first().click();
+  await expect(page).toHaveURL(/\/drivers\/[a-z_]+$/);
+  await page.goBack();
+  const nums = page.getByTestId('pw-team').locator('.pw-card__nums');
+  await nums.scrollIntoViewIfNeeded();
+  const box = await nums.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page).toHaveURL(/\/constructors\/mercedes$/);
+});
+
+test('the pit wall counts down to the next session and lists the weekend', async ({ page }) => {
+  await follow(page, ['antonelli']);
+  await page.goto(`/pit-wall?now=${NOW}`);
+  const nextUp = page.getByTestId('next-up');
+  await expect(nextUp.getByRole('timer')).toHaveAccessibleName(new RegExp(`^${next.sessions[0].name} in`));
+  await expect(nextUp.locator('.sessions__row')).toHaveCount(next.sessions.length);
 });

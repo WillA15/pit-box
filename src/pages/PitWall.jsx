@@ -10,10 +10,9 @@ import { driverSummary, teamSummary, pitWallNews } from '../lib/pitWall.js';
 import { driverList } from '../lib/driverStats.js';
 import { nextRace } from '../lib/schedule.js';
 import { teamColor, teamShortName } from '../lib/teams.js';
-import { flag } from '../lib/flags.js';
 import { getNow } from '../lib/now.js';
 import { Loading, LoadError, SourceNote } from '../components/Status.jsx';
-import Countdown from '../components/Countdown.jsx';
+import NextUp from '../components/NextUp.jsx';
 import FollowChip from '../components/FollowChip.jsx';
 import FollowStar from '../components/FollowStar.jsx';
 import AuthForm from '../components/AuthForm.jsx';
@@ -55,17 +54,7 @@ function PitWallBody({ season }) {
     <>
       <Following season={season} />
 
-      {next && (
-        <motion.div className="panel pw-next" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-          <div>
-            <span className="tag">Next up · Round {next.round}</span>
-            <h2><span aria-hidden="true">{flag(next.country)} </span>{next.name}</h2>
-            <p className="muted">{next.circuitName}</p>
-            <Link className="btn btn--primary" to={`/tracks/${next.round}`}>Track guide</Link>
-          </div>
-          <Countdown to={next.start} label="Lights out in" />
-        </motion.div>
-      )}
+      {next && <NextUp race={next} now={now} tag={`Next up · Round ${next.round}`} />}
 
       {drivers.length > 0 && (
         <section aria-labelledby="pw-drivers">
@@ -288,13 +277,14 @@ function TeamCard({ s, season, i }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ delay: i * 0.06 }}
-      className="pw-card pw-card--roomy"
+      className="pw-card pw-card--roomy pw-card--link"
       style={{ '--team': color }}
       data-testid="pw-team"
     >
       <header className="pw-card__head">
         <div>
-          <span className="pw-card__name">{name}</span>
+          {/* Stretched to cover the whole card, so a click anywhere opens the team page. */}
+          <Link to={`/constructors/${s.id}`} className="pw-card__name pw-card__name--card">{name}</Link>
           <small className="muted">Constructors' championship</small>
         </div>
         <FollowStar kind="teams" id={s.id} label={name} />

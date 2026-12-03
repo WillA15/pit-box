@@ -1,0 +1,18 @@
+/* The next race weekend: its sessions in your time zone, and a countdown to the next one. */
+.next-up { display: grid; grid-template-columns: 1fr auto; gap: 24px; border-left: 6px solid var(--accent); }
+.next-up h2 { margin: 10px 0 2px; font-size: 2rem; font-style: italic; }
+.next-up .tag + .tag { margin-left: 6px; }
+.next-up__side { display: grid; gap: 16px; align-content: start; }
+.next-up__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sessions { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 2px; max-width: 460px; }
+.sessions__row { display: grid; grid-template-columns: 10rem 1fr; padding: 6px 10px; background: var(--surface-raised); font-variant-numeric: tabular-nums; }
+.sessions__row.is-race { box-shadow: inset 3px 0 var(--accent); font-weight: 600; }
+.sessions__row.is-sprint { box-shadow: inset 3px 0 var(--sprint); }
+.sessions__row.is-past { opacity: 0.5; }
+.sessions__row.is-next { box-shadow: inset 3px 0 var(--text); background: color-mix(in srgb, var(--surface-raised) 70%, var(--text) 8%); }
+.sessions__row.is-race.is-next { box-shadow: inset 3px 0 var(--accent); }
+.next-up__tz { margin: 8px 0 0; font-size: 0.8rem; }
+@media (max-width: 860px) {
+  .next-up { grid-template-columns: 1fr; }
+  .sessions__row { grid-template-columns: 8.5rem 1fr; }
+}

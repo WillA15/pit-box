@@ -2,6 +2,8 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
 import { flag } from '../lib/flags.js';
 import Countdown from './Countdown.jsx';
+import { nextSession } from '../lib/schedule.js';
+import { getNow } from '../lib/now.js';
 import './Hero.css';
 
 // The race scene only appears on screens at least this wide; below it the hero stacks into one
@@ -16,6 +18,7 @@ const useShowScene = () => useSyncExternalStore(subscribeScene, () => window.mat
 
 /** Landing hero: the Pit Box title and next race weekend on the left, a photo finish on a diagonal track to the right. */
 export default function Hero({ season, race }) {
+  const upNext = race ? nextSession(race, getNow()) : null;
   const heroRef = useRef(null);
   const gridRef = useRef(null);
   const showScene = useShowScene();
@@ -36,7 +39,7 @@ export default function Hero({ season, race }) {
               </p>
               <h2 id="hero-race" className="hero__race"><span aria-hidden="true">{flag(race.country)} </span>{race.name}</h2>
               <p className="hero__venue">{race.circuitName} · {race.locality}</p>
-              <Countdown to={race.start} label="Lights out in" />
+              <Countdown to={upNext.start} label={upNext.name === 'Race' ? 'Lights out in' : `${upNext.name} in`} />
               <div className="hero__actions">
                 <Link className="btn btn--primary" to="/schedule">Schedule</Link>
                 <Link className="btn btn--outline" to={`/tracks/${race.round}`}>Track Guide</Link>
