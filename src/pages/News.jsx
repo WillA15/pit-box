@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useNews, useSeason } from '../lib/useSeason.js';
@@ -10,6 +10,7 @@ import { updatedLabel, timeAgo as ago } from '../lib/format.js';
 import { getNow } from '../lib/now.js';
 import { Loading, LoadError } from '../components/Status.jsx';
 import Segmented from '../components/Segmented.jsx';
+import FollowPrompt from '../components/FollowPrompt.jsx';
 import './News.css';
 
 const PAGE = 20;
@@ -98,7 +99,12 @@ function NewsBody({ season, news }) {
           </select>
         </label>
       </div>
-      <FollowPrompt open={needFollows} onClose={() => chooseView('all')} />
+      <FollowPrompt
+        open={needFollows}
+        onClose={() => chooseView('all')}
+        text="Follow drivers and teams to see their stories here."
+        dismissLabel="Show all stories"
+      />
 
       {news.loading && <p className="muted">Loading news…</p>}
       {!news.loading && news.error && <LoadError onRetry={news.retry} />}
@@ -168,31 +174,3 @@ function NewsBody({ season, news }) {
   );
 }
 
-/** Shown when "Following" is picked but nothing is followed yet: points to the Pit Wall. */
-function FollowPrompt({ open, onClose }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    else if (!open && d.open) d.close();
-  }, [open]);
-  return (
-    <dialog
-      ref={ref}
-      className="panel follow-prompt"
-      aria-labelledby="follow-prompt-h"
-      onClose={() => open && onClose()}
-      onClick={(e) => e.target === e.currentTarget && ref.current.close()} // a click on the backdrop
-    >
-      <h2 id="follow-prompt-h">Your Pit Wall is empty</h2>
-      <p className="muted">
-        Follow drivers and teams to see their stories here. Tap ☆ next to anyone on the grid, or pick them on your Pit Wall.
-      </p>
-      <div className="follow-prompt__actions">
-        <Link className="btn btn--primary" to="/pit-wall">Build your Pit Wall</Link>
-        <button type="button" className="btn btn--outline" onClick={() => ref.current.close()}>Show all stories</button>
-      </div>
-    </dialog>
-  );
-}

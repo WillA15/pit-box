@@ -9,6 +9,7 @@ import { teamColor, teamShortName } from '../lib/teams.js';
 import { Loading, LoadError, SourceNote } from '../components/Status.jsx';
 import Segmented from '../components/Segmented.jsx';
 import FollowStar from '../components/FollowStar.jsx';
+import FollowPrompt from '../components/FollowPrompt.jsx';
 import RoundTrack from '../components/RoundTrack.jsx';
 import Icon from '../components/Icon.jsx';
 import Trophy from '../components/Trophy.jsx';
@@ -61,6 +62,7 @@ function StandingsBody({ season }) {
   const kind = params.get('view') === 'constructors' ? 'constructors' : 'drivers';
   const setKind = (k) => setParams(k === 'constructors' ? { view: 'constructors' } : {}, { replace: true });
   const [onlyFollowed, setOnlyFollowed] = useState(false);
+  const [askToFollow, setAskToFollow] = useState(false);
   const reduceMotion = useReducedMotion();
   // t is a fractional index into history.rounds: 3.5 = halfway between the 4th and 5th rounds.
   const tween = useTween(lastIdx);
@@ -189,11 +191,22 @@ function StandingsBody({ season }) {
     <>
       <div className="toolbar">
         <Segmented label="Standings type" options={KIND_OPTIONS} value={kind} onChange={setKind} />
-        <label className="check">
-          <input type="checkbox" checked={onlyFollowed} onChange={(e) => setOnlyFollowed(e.target.checked)} />
-          Followed only
-        </label>
+        <button
+          type="button"
+          className="btn btn--outline btn--sm standings__followed"
+          aria-pressed={onlyFollowed}
+          // With nothing followed at all, point to the Pit Wall instead of showing an empty list.
+          onClick={() => (onlyFollowed ? setOnlyFollowed(false) : bm.count === 0 ? setAskToFollow(true) : setOnlyFollowed(true))}
+        >
+          Following
+        </button>
       </div>
+      <FollowPrompt
+        open={askToFollow}
+        onClose={() => setAskToFollow(false)}
+        text="Follow drivers and teams to filter the standings down to them."
+        dismissLabel="Show everyone"
+      />
 
       <div className="panel round-slider">
         <div className="round-slider__head">

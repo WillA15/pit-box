@@ -74,3 +74,6 @@
 .trophy { display: inline-flex; align-items: center; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--trophy) 45%, transparent)); }
 /* Extra selectors beat the odd-row stripe without !important. */
 .standings > .standings__row.standings__row--champion:nth-child(n):not(.standings__row--head) { background: linear-gradient(90deg, color-mix(in srgb, var(--trophy) 8%, transparent), transparent 60%), var(--surface); }
+
+/* "Following" is a toggle: an outlined button that fills in while it's on. */
+.standings__followed[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 24%, var(--surface-raised)); }
