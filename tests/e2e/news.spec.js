@@ -43,6 +43,18 @@ test('team and driver filters work together and stay in the address', async ({ p
   await page.getByRole('button', { name: 'All stories' }).click();
   await expect(page).toHaveURL(/\/news$/);
   await expect(page.getByLabel('Driver')).toHaveValue('');
+
+  // Both picked in the same instant (faster than any person): neither choice is lost.
+  await page.evaluate(() => {
+    const [team, driver] = document.querySelectorAll('.news__team select');
+    const set = (el, v) => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, v);
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    set(team, 'mclaren');
+    set(driver, 'norris');
+  });
+  await expect(page).toHaveURL(/\/news\?team=mclaren&driver=norris$/);
 });
 
 test('Following with nothing followed opens a popup pointing to the Pit Wall', async ({ page }) => {

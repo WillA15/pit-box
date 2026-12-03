@@ -56,13 +56,16 @@ function NewsBody({ season, news }) {
   );
   const needFollows = show === 'following' && bm.count === 0;
 
-  const update = (next) => {
+  // Each change reads the address bar as it is now (the router's copy is from the last render), so a
+  // team and a driver picked in quick succession both stick.
+  const update = (change) => {
     setLimit(PAGE);
-    setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)), { replace: true });
+    const now = new URLSearchParams(window.location.search);
+    setParams(Object.fromEntries(Object.entries(change(now)).filter(([, v]) => v)), { replace: true });
   };
-  const chooseView = (value) => update(value === 'following' ? { show: 'following' } : {});
-  const chooseTeam = (value) => update({ team: value, driver });
-  const chooseDriver = (value) => update({ team, driver: value });
+  const chooseView = (value) => update(() => (value === 'following' ? { show: 'following' } : {}));
+  const chooseTeam = (value) => update((prev) => ({ team: value, driver: prev.get('driver') }));
+  const chooseDriver = (value) => update((prev) => ({ team: prev.get('team'), driver: value }));
 
   return (
     <>
