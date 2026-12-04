@@ -50,6 +50,11 @@ describe('pitWallNews', () => {
     expect(out.some((s) => s.about.includes('Ferrari'))).toBe(true);
     expect(out.some((s) => s.lead.title.includes('Haas'))).toBe(false);
   });
+  it("tags each story with the team of whoever it's about, for its colour", () => {
+    const out = pitWallNews(items, season, { drivers: ['max_verstappen'], teams: ['ferrari'] }, { now });
+    expect(out.find((s) => s.lead.title.includes('Verstappen')).team).toBe('red_bull');
+    expect(out.find((s) => s.lead.title.includes('Ferrari')).team).toBe('ferrari');
+  });
   it('returns nothing when nothing is followed', () => {
     expect(pitWallNews(items, season, { drivers: [], teams: [] }, { now })).toEqual([]);
   });

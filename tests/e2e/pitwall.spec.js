@@ -55,6 +55,28 @@ test('your news lists stories about what you follow, linking out', async ({ page
   await expect(items.first().getByRole('link')).toHaveAttribute('target', '_blank');
 });
 
+test('each news box opens its story from anywhere and rises in its team colour', async ({ page, context, isMobile }) => {
+  await follow(page, ['antonelli'], []);
+  await page.goto('/pit-wall');
+  const item = page.getByTestId('pw-news').first();
+  await expect(item).toBeVisible();
+  const href = await item.getByRole('link').getAttribute('href');
+  await context.route(/^https?:\/\/(?!localhost)/, (route) => route.fulfill({ body: 'article' }));
+  await item.scrollIntoViewIfNeeded();
+  const box = await item.locator('small').boundingBox(); // the source line, not the headline
+  const [popup] = await Promise.all([page.waitForEvent('popup'), page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)]);
+  expect(popup.url()).toBe(href);
+  await popup.close();
+  const mercedes = 'rgb(0, 215, 182)';
+  await expect(item.locator('.pw-news__about')).toHaveCSS('color', mercedes);
+  if (!isMobile) {
+    await item.hover();
+    await expect(item).toHaveCSS('translate', '0px -6px');
+    await expect(item.getByRole('link')).toHaveCSS('color', mercedes);
+    expect((await item.evaluate((el) => getComputedStyle(el).boxShadow)).startsWith(mercedes)).toBe(true);
+  }
+});
+
 test('unfollowing and clearing all', async ({ page }) => {
   await follow(page, ['antonelli', 'russell'], ['ferrari']);
   await page.goto('/pit-wall');

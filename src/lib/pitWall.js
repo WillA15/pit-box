@@ -60,14 +60,15 @@ export function teamSummary(season, history, constructorId) {
  */
 export function pitWallNews(items, season, follows, { now = new Date(), limit = 6 } = {}) {
   const byLink = new Map();
-  const add = (stories, label) => {
+  // `team` is the team of whoever the story was first found for (its colour on the Pit Wall).
+  const add = (stories, label, team) => {
     for (const s of stories) {
       const prev = byLink.get(s.lead.link);
       if (prev) {
         prev.about = [...new Set([...prev.about, label])];
         prev.score = Math.max(prev.score, s.score);
       } else {
-        byLink.set(s.lead.link, { ...s, about: [label] });
+        byLink.set(s.lead.link, { ...s, about: [label], team });
       }
     }
   };
@@ -75,12 +76,12 @@ export function pitWallNews(items, season, follows, { now = new Date(), limit = 
     const d = season.drivers[id];
     if (!d) continue;
     const teamName = TEAM_NEWS_NAMES[d.constructorId] ?? season.constructors[d.constructorId]?.name;
-    add(rankNewsForDriver(items, d, { teamName, now, limit: 5 }), d.familyName);
+    add(rankNewsForDriver(items, d, { teamName, now, limit: 5 }), d.familyName, d.constructorId);
   }
   for (const id of follows.teams) {
     const name = TEAM_NEWS_NAMES[id] ?? season.constructors[id]?.name;
     if (!name) continue;
-    add(rankNewsForDriver(items, { givenName: '', familyName: name }, { now, limit: 5 }), name);
+    add(rankNewsForDriver(items, { givenName: '', familyName: name }, { now, limit: 5 }), name, id);
   }
   return [...byLink.values()].sort((a, b) => b.score - a.score).slice(0, limit);
 }

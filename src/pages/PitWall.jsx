@@ -334,9 +334,17 @@ function YourNews({ season, follows }) {
       {!news.loading && !stories.length && <p className="panel muted">No recent stories about the drivers and teams you follow.</p>}
       <ol className="pw-news">
         {stories.map((s, i) => (
-          <motion.li key={s.lead.link} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.06 }} data-testid="pw-news">
+          <motion.li
+            key={s.lead.link}
+            className="pw-news__item"
+            style={{ '--team': teamColor(s.team) }}
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: i * 0.06 }}
+            data-testid="pw-news"
+          >
             <span className="pw-news__about">{s.about.join(' · ')}</span>
-            <a href={s.lead.link} target="_blank" rel="noopener noreferrer">
+            <a className="pw-news__link" href={s.lead.link} target="_blank" rel="noopener noreferrer">
               {s.lead.title}
               <span className="sr-only"> (opens {s.lead.source} in a new tab)</span>
             </a>
