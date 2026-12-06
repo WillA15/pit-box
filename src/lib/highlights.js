@@ -1,8 +1,9 @@
 // Official FORMULA 1 YouTube highlight videos. The IDs live in public/data/highlights.json,
-// which scripts/highlights.mjs fills in (run hourly by .github/workflows/highlights.yml).
+// which scripts/highlights.mjs fills in (run by .github/workflows/highlights.yml). GitHub can run that
+// hours late, so the site also asks /api/highlights for the past week's videos.
 
 /** Start looking this long after a session's scheduled start... */
-export const CHECK_AFTER_MS = 6 * 60 * 60 * 1000;
+export const CHECK_AFTER_MS = 2 * 60 * 60 * 1000;
 /** ...and give up this long after it, if F1 never posts a video. */
 export const GIVE_UP_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -14,6 +15,16 @@ export function highlightsUrl(videoId, season, kind, raceName) {
   if (videoId) return `https://www.youtube.com/watch?v=${videoId}`;
   const q = `${kind === 'sprint' ? 'Sprint' : 'Race'} Highlights ${season} ${raceName}`;
   return `https://www.youtube.com/@Formula1/search?query=${encodeURIComponent(q)}`;
+}
+
+/** Combine the saved videos with freshly found ones, for one season: { round: { gp, sprint } }. */
+export function mergeHighlights(season, ...sets) {
+  const out = {};
+  for (const set of sets) {
+    if (set?.season !== season) continue;
+    for (const [round, v] of Object.entries(set.rounds ?? {})) out[round] = { ...out[round], ...v };
+  }
+  return out;
 }
 
 const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -40,7 +51,7 @@ export function sessionStart(race, kind) {
   return race.sessions?.find((s) => s.name === 'Sprint')?.start ?? null;
 }
 
-/** Sessions that are 6h+ past their start, under a week old, and still missing a video. */
+/** Sessions that are 2h+ past their start, under a week old, and still missing a video. */
 export function dueSessions(season, saved, now = new Date()) {
   const due = [];
   for (const race of season.races) {

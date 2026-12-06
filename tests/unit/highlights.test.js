@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { matchesHighlight, dueSessions, highlightsUrl } from '../../src/lib/highlights.js';
+import { matchesHighlight, dueSessions, highlightsUrl, mergeHighlights } from '../../src/lib/highlights.js';
+import { parseFeed } from '../../src/lib/f1/fetchHighlights.js';
 
 const race = (o) => ({ round: 1, name: 'Australian Grand Prix', locality: 'Melbourne', sprint: false, start: '2026-03-08T04:00:00Z', sessions: [], ...o });
 
@@ -43,13 +44,30 @@ describe('dueSessions', () => {
   };
   const due = (now, saved = {}) => dueSessions(season, saved, new Date(now)).map((d) => `${d.race.round}${d.kind}`);
 
-  it('waits 6 hours after the scheduled start', () => {
-    expect(due('2026-12-06T18:59:00Z')).toEqual(['2sprint']);
-    expect(due('2026-12-06T19:00:00Z')).toEqual(['1gp', '2sprint', '2gp']);
+  it('waits 2 hours after the scheduled start', () => {
+    expect(due('2026-12-06T14:59:00Z')).toEqual(['2sprint']);
+    expect(due('2026-12-06T15:00:00Z')).toEqual(['1gp', '2sprint', '2gp']);
   });
   it('skips sessions that already have a video, and gives up after a week', () => {
     expect(due('2026-12-06T19:00:00Z', { 1: { gp: 'x' }, 2: { sprint: 'y' } })).toEqual(['2gp']);
     expect(due('2026-12-14T00:00:00Z')).toEqual([]);
+  });
+});
+
+describe('mergeHighlights', () => {
+  it('adds new videos to the saved ones and ignores other seasons', () => {
+    const saved = { season: 2026, rounds: { 1: { sprint: 'a' }, 2: { gp: 'b' } } };
+    const live = { season: 2026, rounds: { 1: { gp: 'c' } } };
+    expect(mergeHighlights(2026, saved, live)).toEqual({ 1: { sprint: 'a', gp: 'c' }, 2: { gp: 'b' } });
+    expect(mergeHighlights(2026, saved, null)).toEqual(saved.rounds);
+    expect(mergeHighlights(2026, { season: 2025, rounds: { 1: { gp: 'x' } } })).toEqual({});
+  });
+});
+
+describe('parseFeed', () => {
+  it('reads each video, not the channel title', () => {
+    const xml = '<feed><title>FORMULA 1</title><entry><yt:videoId>a-_1</yt:videoId><title>Race Highlights | 2026 Abu Dhabi Grand Prix</title></entry></feed>';
+    expect(parseFeed(xml)).toEqual([{ id: 'a-_1', title: 'Race Highlights | 2026 Abu Dhabi Grand Prix' }]);
   });
 });
 

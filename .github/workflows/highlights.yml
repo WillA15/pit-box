@@ -1,5 +1,6 @@
-# Adds official F1 highlight videos to the Tracks pages. Every hour it checks for races or sprints
-# that started 6+ hours ago and have no video yet, searches the FORMULA 1 YouTube channel, and
+# Adds official F1 highlight videos to the Tracks pages. Every hour (GitHub often skips runs,
+# so /api/highlights also looks videos up live) it checks for races or sprints
+# that started 2+ hours ago and have no video yet, searches the FORMULA 1 YouTube channel, and
 # pushes any new video IDs (public/data/highlights.json) to main, which makes Vercel redeploy.
 # Runs with nothing due exit in seconds and make no commit.
 name: Find highlight videos

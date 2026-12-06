@@ -1,7 +1,7 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useEffect, useRef } from 'react';
-import { useSeason, useRace, useCircuits, useHighlights } from '../lib/useSeason.js';
+import { useSeason, useRace, useCircuits, useHighlights, useHighlightsLive } from '../lib/useSeason.js';
 import { raceState, podium, nextSession } from '../lib/schedule.js';
 import { flag } from '../lib/flags.js';
 import { teamColor, teamShortName } from '../lib/teams.js';
@@ -15,7 +15,7 @@ import Tabs from '../components/Tabs.jsx';
 import RaceTable from '../components/RaceTable.jsx';
 import StartingGrid from '../components/StartingGrid.jsx';
 import Icon from '../components/Icon.jsx';
-import { highlightsUrl } from '../lib/highlights.js';
+import { highlightsUrl, mergeHighlights } from '../lib/highlights.js';
 import './TrackDetail.css';
 
 const fmtDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
@@ -41,7 +41,8 @@ export default function TrackDetail() {
 function TrackBody({ season, race }) {
   const { data: circuits } = useCircuits();
   const { data: highlights } = useHighlights();
-  const videos = highlights?.season === season.season ? highlights.rounds[race.round] : undefined;
+  const { data: newHighlights } = useHighlightsLive();
+  const videos = mergeHighlights(season.season, highlights, newHighlights)[race.round];
   const circuit = circuits?.circuits[race.circuitId];
   const now = getNow();
   const state = raceState(race, now);

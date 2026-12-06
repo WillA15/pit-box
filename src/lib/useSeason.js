@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { seasonResource, raceResource, circuitsResource, careersResource, highlightsResource, newsLiveResource, newsArchiveResource } from './dataClient.js';
+import { seasonResource, raceResource, circuitsResource, careersResource, highlightsResource, highlightsLiveResource, newsLiveResource, newsArchiveResource } from './dataClient.js';
 import { mergeArchive } from './news.js';
 
 // Returns { data, error, loading, liveLoading, retry }.
@@ -13,6 +13,7 @@ export const useRace = (round) => useResource(raceResource(round));
 export const useCircuits = () => useResource(circuitsResource());
 export const useCareers = () => useResource(careersResource());
 export const useHighlights = () => useResource(highlightsResource());
+export const useHighlightsLive = () => useResource(highlightsLiveResource());
 
 /** Live news merged with the bundled archive, so quieter drivers still get recent stories. */
 export function useNews() {
