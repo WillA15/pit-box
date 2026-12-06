@@ -38,6 +38,15 @@ test('next race and podium (no top-three lists or quick links)', async ({ page }
   await expect(page.getByRole('navigation', { name: 'Explore Pit Box' })).toHaveCount(0);
 });
 
+test('after the last race, the hero counts down to the first race of 2027', async ({ page }) => {
+  await page.goto('/?now=2027-03-12T14:00:00Z');
+  await expect(page.getByRole('heading', { name: 'Season complete' })).toBeVisible();
+  await expect(page.getByRole('timer', { name: '2027 Bahrain Grand Prix in 2 days 0 hours 59 minutes' }).or(page.getByRole('timer', { name: '2027 Bahrain Grand Prix in 2 days 1 hours 0 minutes' }))).toBeVisible();
+  await page.goto('/?now=2027-03-15T00:00:00Z');
+  await expect(page.getByRole('heading', { name: 'Season complete' })).toBeVisible();
+  await expect(page.getByRole('timer')).toHaveCount(0);
+});
+
 test('following someone sets off the star burst and the nav underline follows the tab', async ({ page }) => {
   await page.goto('/standings');
   await page.getByRole('button', { name: 'Follow Lando Norris' }).click();

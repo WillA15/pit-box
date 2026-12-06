@@ -4,6 +4,7 @@ import { flag } from '../lib/flags.js';
 import Countdown from './Countdown.jsx';
 import { nextSession } from '../lib/schedule.js';
 import { getNow } from '../lib/now.js';
+import { NEXT_SEASON_OPENER as opener } from '../lib/nextSeason.js';
 import './Hero.css';
 
 // The race scene only appears on screens at least this wide; below it the hero stacks into one
@@ -49,6 +50,9 @@ export default function Hero({ season, race }) {
             <>
               <h2 id="hero-race" className="hero__race">Season complete</h2>
               <p className="hero__venue">See you in 2027.</p>
+              {Date.parse(opener.start) > getNow().getTime() && (
+                <Countdown to={opener.start} label={`${opener.season} ${opener.name} in`} />
+              )}
             </>
           )}
         </div>
