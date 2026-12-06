@@ -17,7 +17,8 @@
 }
 .round-track__stops { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 .round-track__stop {
-  display: grid; justify-items: center; align-content: start; gap: 6px; padding: var(--stop-pad) 0 4px; min-height: 48px;
+  /* minmax(0): a highlighted number wider than its column mustn't push the dot off centre. */
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 6px; padding: var(--stop-pad) 0 4px; min-height: 48px;
   background: none; border: 0; border-radius: 4px; color: var(--muted); cursor: pointer;
   font: 600 0.8rem/1 var(--font-head);
 }

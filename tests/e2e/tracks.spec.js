@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { next, NOW } from './season-data.js';
+import { next, NOW, serveMidSeason } from './mid-season.js';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort());
@@ -97,6 +97,7 @@ test('Grand Prix tab shows the starting grid in grid order', async ({ page }) =>
 });
 
 test('upcoming race shows its session times and a countdown instead of results', async ({ page }) => {
+  await serveMidSeason(page);
   await page.goto(`/tracks/${next.round}?now=${NOW}`);
   await expect(page.getByRole('heading', { level: 1 })).toContainText(next.name);
   const weekend = page.getByTestId('weekend-panel');
@@ -200,6 +201,7 @@ test('the track search survives opening a track and going back', async ({ page }
 });
 
 test('after the race, before results, the page says when to expect them', async ({ page }) => {
+  await serveMidSeason(page);
   const after = new Date(Date.parse(next.start) + 4 * 3600 * 1000).toISOString().replace('.000', '');
   await page.goto(`/tracks/${next.round}?now=${after}`);
   await expect(page.getByTestId('weekend-panel')).toContainText('Official results usually appear 1–3 hours after the chequered flag');

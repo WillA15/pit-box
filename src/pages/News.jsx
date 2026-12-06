@@ -15,6 +15,12 @@ import './News.css';
 
 const PAGE = 20;
 
+/** The first four tags, always including the driver the list is filtered by. */
+const shownTags = (tags, driver) => {
+  const picked = (t) => t.kind === 'drivers' && t.id === driver;
+  return [...tags.filter(picked), ...tags.filter((t) => !picked(t))].slice(0, 4);
+};
+
 /** /news: every F1 story from the outlets, newest first, filterable by team or what you follow. */
 export default function News() {
   const { data: season, error, loading } = useSeason();
@@ -143,7 +149,7 @@ function NewsBody({ season, news }) {
             {s.lead.summary && <p className="news-feed__summary">{s.lead.summary}</p>}
             {(s.tags.length > 0 || s.others.length > 0) && (
               <div className="news-feed__foot">
-                {s.tags.slice(0, 4).map((t) => (
+                {shownTags(s.tags, driver).map((t) => (
                   <Link key={`${t.kind}:${t.id}`} className="news-feed__tag" style={{ '--team': teamColor(t.team) }} to={t.kind === 'drivers' ? `/drivers/${t.id}` : `/constructors/${t.id}`}>
                     {t.label}
                   </Link>

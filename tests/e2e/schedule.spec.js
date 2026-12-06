@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { latest, completedCount, upcomingCount, completedSprints, upcomingSprints, next, NOW } from './season-data.js';
+import { latest, completedCount, upcomingCount, completedSprints, upcomingSprints, next, NOW, serveMidSeason } from './mid-season.js';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort());
+  await serveMidSeason(page);
 });
 
 const preview = (n) => Math.min(n, 3);

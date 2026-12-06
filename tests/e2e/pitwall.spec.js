@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { NOW, next } from './season-data.js';
+import { NOW, next, serveMidSeason } from './mid-season.js';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort());
@@ -43,7 +43,6 @@ test('driver and team cards show standings, latest race and form', async ({ page
   await expect(card.getByLabel('Last five results').locator('li')).toHaveCount(5);
   await expect(page.getByTestId('pw-team')).toContainText('Mercedes');
   await expect(page.getByText('Points race')).toBeVisible();
-  await expect(page.getByRole('timer')).toBeVisible();
 });
 
 test('your news lists stories about what you follow, linking out', async ({ page }) => {
@@ -145,6 +144,7 @@ test('the whole team card opens the team page, but its Profile buttons open the 
 
 test('the pit wall counts down to the next session and lists the weekend', async ({ page }) => {
   await follow(page, ['antonelli']);
+  await serveMidSeason(page);
   await page.goto(`/pit-wall?now=${NOW}`);
   const nextUp = page.getByTestId('next-up');
   await expect(nextUp.getByRole('timer')).toHaveAccessibleName(new RegExp(`^${next.sessions[0].name} in`));

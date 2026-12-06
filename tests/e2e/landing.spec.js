@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mainNav } from './nav.js';
-import { latest, next, NOW, season } from './season-data.js';
+import { season } from './season-data.js';
+import { latest, next, NOW, serveMidSeason } from './mid-season.js';
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.abort());
@@ -28,6 +29,7 @@ test('gap meters show the decided drivers and constructors titles', async ({ pag
 });
 
 test('next race and podium (no top-three lists or quick links)', async ({ page }) => {
+  await serveMidSeason(page);
   await page.goto(`/?now=${NOW}`);
   await expect(page.getByRole('heading', { name: new RegExp(next.name) })).toBeVisible();
   await expect(page.getByRole('timer')).toBeVisible();
