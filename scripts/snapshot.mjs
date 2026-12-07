@@ -5,10 +5,12 @@
 //   npm run snapshot -- careers      -> season + career totals only
 //   npm run snapshot -- news         -> news archive only (fast; run often)
 //   npm run snapshot -- if-new       -> full snapshot, but only if Jolpica has results the saved
-//                                       season.json doesn't (used by the scheduled GitHub Action)
+//                                       season.json doesn't (used by the scheduled GitHub Action).
+//                                       Otherwise just rechecks recent races with missing tyres.
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { buildSeason } from '../src/lib/f1/buildSeason.js';
 import { buildRace } from '../src/lib/f1/buildRace.js';
+import { unknownStints, tyresMayUpdate, hasBetterTyres } from '../src/lib/f1/stints.js';
 import { buildCircuits } from '../src/lib/f1/circuits.js';
 import { buildCareers } from '../src/lib/f1/careers.js';
 import { fetchAllNews } from '../src/lib/f1/fetchNews.js';
@@ -29,13 +31,34 @@ await mkdir(new URL('races/', OUT), { recursive: true });
 
 // Which sessions have results: changes only when a race or sprint result is published.
 const resultsKey = (s) => s.races.map((r) => `${r.round}:${r.results.length}:${r.sprintResults.length}`).join(',');
+
+// OpenF1's tyre data can be incomplete for hours after a race. Re-fetch recent rounds saved with
+// unknown tyres, and keep the new version only if it knows more.
+async function fillMissingTyres(s) {
+  for (const race of s.races.filter((r) => (r.status === 'completed' || r.sprintResults.length) && tyresMayUpdate(r))) {
+    const file = new URL(`races/${race.round}.json`, OUT);
+    try {
+      const old = JSON.parse(await readFile(file, 'utf8'));
+      const before = unknownStints(old);
+      if (!before) continue;
+      const fresh = await buildRace(s, race.round);
+      const better = hasBetterTyres(fresh, old);
+      if (better) await writeFile(file, JSON.stringify(fresh));
+      console.log(`Round ${race.round}: ${before} unknown tyres, ${better ? `now ${unknownStints(fresh)}` : 'no better data yet'}`);
+    } catch (err) {
+      console.log(`Round ${race.round}: tyre check failed (${err.message}); keeping the saved file`);
+    }
+  }
+}
+
 let season = null;
 if (args.includes('if-new')) {
   season = await buildSeason(2026);
   let saved = null;
   try { saved = JSON.parse(await readFile(new URL('season.json', OUT), 'utf8')); } catch { /* first run */ }
   if (saved && resultsKey(saved) === resultsKey(season)) {
-    console.log(`No new results since the saved snapshot (round ${saved.standingsRound}); nothing to update.`);
+    console.log(`No new results since the saved snapshot (round ${saved.standingsRound}); checking for missing tyres.`);
+    await fillMissingTyres(season);
     process.exit(0);
   }
   console.log(`New results found (saved round ${saved?.standingsRound ?? 'none'} -> ${season.standingsRound}); refreshing everything.`);

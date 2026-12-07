@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildStrategies, summarizeRaceControl, formatLapTime } from '../../src/lib/f1/stints.js';
+import { buildStrategies, summarizeRaceControl, formatLapTime, unknownStints, tyresMayUpdate, hasBetterTyres } from '../../src/lib/f1/stints.js';
 
 describe('formatLapTime', () => {
   it('formats minutes and seconds', () => {
@@ -114,5 +114,27 @@ describe('pit-lane drive-throughs on the same tyres', () => {
     });
     expect(e.stints).toHaveLength(2);
     expect(e.stopCount).toBe(1);
+  });
+});
+
+describe('missing tyre data', () => {
+  const race = (...compounds) => ({ grandPrix: { strategies: [{ stints: compounds.map((compound) => ({ compound })) }] }, sprint: null });
+
+  it('counts unknown tyres across the race and sprint', () => {
+    expect(unknownStints(race('SOFT', 'HARD'))).toBe(0);
+    expect(unknownStints({ ...race('UNKNOWN', 'HARD'), sprint: race('UNKNOWN').grandPrix })).toBe(2);
+    expect(unknownStints({ grandPrix: null, sprint: null })).toBe(0);
+  });
+  it('replaces a saved race only with one that knows more', () => {
+    const saved = race('UNKNOWN', 'HARD');
+    expect(hasBetterTyres(race('SOFT', 'HARD'), saved)).toBe(true);
+    expect(hasBetterTyres(race('UNKNOWN', 'HARD'), saved)).toBe(false);
+    expect(hasBetterTyres(race(), saved)).toBe(false);
+    expect(hasBetterTyres({ grandPrix: null, sprint: null }, saved)).toBe(false);
+  });
+  it('stops rechecking two weeks after the race', () => {
+    const r = { start: '2026-12-06T13:00:00Z' };
+    expect(tyresMayUpdate(r, Date.parse('2026-12-19T13:00:00Z'))).toBe(true);
+    expect(tyresMayUpdate(r, Date.parse('2026-12-21T13:00:00Z'))).toBe(false);
   });
 });

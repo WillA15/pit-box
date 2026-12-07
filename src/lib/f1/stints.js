@@ -114,3 +114,23 @@ export function summarizeRaceControl(rows = []) {
   }
   return out;
 }
+
+/** How many stints in a race's detail have no known tyre. OpenF1 often fills these in hours later. */
+export function unknownStints(detail) {
+  return [detail?.grandPrix, detail?.sprint]
+    .flatMap((session) => session?.strategies ?? [])
+    .flatMap((s) => s.stints)
+    .filter((s) => !COMPOUNDS.includes(s.compound)).length;
+}
+
+const RECHECK_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** Is this race recent enough that missing tyre data may still turn up? (Two weeks from the start.) */
+export const tyresMayUpdate = (race, now = Date.now()) => now - Date.parse(race.start) < RECHECK_MS;
+
+/** Should a freshly fetched race replace the saved one? Only if it fills in tyres and loses no session. */
+export function hasBetterTyres(fresh, saved) {
+  if ((saved.grandPrix && !fresh.grandPrix?.strategies.length) || (saved.sprint && !fresh.sprint?.strategies.length)) return false;
+  const stints = (d) => [d.grandPrix, d.sprint].flatMap((x) => x?.strategies ?? []).flatMap((s) => s.stints).length;
+  return stints(fresh) > 0 && unknownStints(fresh) < unknownStints(saved);
+}
