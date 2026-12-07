@@ -31,10 +31,26 @@
 .round-track__stop.is-on .round-track__num { background: var(--accent); color: var(--on-accent); padding: 3px 5px; border-radius: 3px; }
 .round-track__legend { display: flex; gap: 14px; font-size: 0.75rem; color: var(--muted); }
 .round-track__legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--sprint); margin-right: 5px; vertical-align: -1px; }
+/* Phone picker: previous / race menu / next. Hidden on wider screens, which show every stop. */
+.round-pick { display: none; }
 @media (max-width: 560px) {
-  .round-track__stop { font-size: 0.75rem; }
-  .round-track__stop.is-on .round-track__num { padding: 2px 3px; }
-}
-@media (max-width: 560px) {
-  .round-track__legend span + span { display: none; }
+  .round-pick { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; }
+  .round-pick__step, .round-pick__menu {
+    height: 48px; background: var(--surface-raised); color: var(--text); border: 1px solid var(--line); border-radius: 4px;
+    touch-action: manipulation;
+  }
+  .round-pick__step { display: grid; place-items: center; padding: 0; cursor: pointer; }
+  .round-pick__arrow { width: 13px; height: 13px; border: solid currentColor; border-width: 0 0 3px 3px; transform: translateX(3px) rotate(45deg); }
+  .round-pick__arrow--next { transform: translateX(-3px) rotate(225deg); }
+  .round-pick__step:disabled { opacity: 0.35; cursor: default; }
+  /* 16px or larger, or iPhones zoom in when the menu opens. */
+  .round-pick__menu { width: 100%; padding: 0 12px; font: 600 1.05rem/1 var(--font-head); text-overflow: ellipsis; }
+  .round-pick :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* The track becomes a plain bar to drag along; swiping up or down on it still scrolls the page. */
+  .round-track { --dot-center: 22px; height: 44px; padding: 0; touch-action: pan-y; }
+  .round-track__stops, .round-track__legend { display: none; }
+  /* With no stops to mark sprint weekends, the thumb's outline does it. */
+  .round-track__thumb { transition: border-color 0.2s; }
+  .round-track__thumb.is-sprint { border-color: var(--sprint); }
 }

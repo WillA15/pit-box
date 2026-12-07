@@ -7,6 +7,11 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByTestId('standings-row').first()).toBeVisible();
 });
 
+// Phones pick a round from a menu; wider screens click its stop on the track.
+const pickRound = (page, isMobile, round) => (isMobile
+  ? page.getByLabel('Round', { exact: true }).selectOption(String(round - 1))
+  : page.getByRole('button', { name: new RegExp(`^Round ${round}:`) }).click());
+
 const firstName = (page) => page.getByTestId('standings-row').first().locator('.standings__name a, .standings__name').first();
 
 test('shows drivers then constructors', async ({ page }) => {
@@ -16,9 +21,9 @@ test('shows drivers then constructors', async ({ page }) => {
   await expect(page.getByTestId('standings-row').first()).toContainText(season.constructors[season.constructorStandings[0].constructorId].name);
 });
 
-test('round picker rewinds the championship', async ({ page }) => {
+test('round picker rewinds the championship', async ({ page, isMobile }) => {
   const latestLeader = await firstName(page).innerText();
-  await page.getByRole('button', { name: 'Round 1: Australian Grand Prix' }).click();
+  await pickRound(page, isMobile, 1);
   await expect(page.getByText('After round 1', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Australian Grand Prix' })).toBeVisible();
   // Round 1 has fewer points on the board than the latest round.
@@ -27,7 +32,8 @@ test('round picker rewinds the championship', async ({ page }) => {
   expect(latestLeader).toBeTruthy();
 });
 
-test('keyboard arrows step a whole round at a time', async ({ page }) => {
+test('keyboard arrows step a whole round at a time', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones use the round menu instead of the stops.');
   await page.getByRole('button', { name: new RegExp(`^Round ${latest.round}:`) }).focus();
   await page.keyboard.press('Home');
   await expect(page.getByRole('button', { name: /^Round 1:/ })).toBeFocused();
@@ -46,6 +52,40 @@ test('dragging along the track snaps to rounds', async ({ page }) => {
   await page.mouse.move(box.x + (box.width / completedCount) * 2.5, box.y + 20, { steps: 8 });
   await page.mouse.up();
   await expect(page.getByText('After round 3', { exact: true })).toBeVisible();
+});
+
+test('phones step through rounds with big buttons and a race menu', async ({ page, isMobile }) => {
+  const menu = page.getByLabel('Round', { exact: true });
+  const prev = page.getByRole('button', { name: 'Previous round' });
+  const next = page.getByRole('button', { name: 'Next round' });
+  if (!isMobile) {
+    await expect(menu).toBeHidden();
+    await expect(prev).toBeHidden();
+    return;
+  }
+  await expect(next).toBeDisabled();
+  for (const el of [prev, next, menu]) {
+    const box = await el.boundingBox();
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+  await prev.click();
+  await expect(page.getByText(`After round ${latest.round - 1}`, { exact: true })).toBeVisible();
+  await next.click();
+  await expect(page.getByText(`After round ${latest.round}`, { exact: true })).toBeVisible();
+  // Three quick taps go back three rounds, even while the bar is still moving.
+  await page.waitForTimeout(1000);
+  await prev.evaluate(async (el) => { for (let i = 0; i < 3; i++) { el.click(); await new Promise((r) => setTimeout(r, 60)); } });
+  await expect(menu).toHaveValue(String(latest.round - 4));
+  await expect(page.getByText(`After round ${latest.round - 3}`, { exact: true })).toBeVisible();
+  // The bar's thumb is outlined in yellow on sprint weekends, white otherwise.
+  const thumb = page.locator('.round-track__thumb');
+  await menu.selectOption({ label: 'R2 · Chinese (Sprint)' });
+  await expect(thumb).toHaveCSS('border-top-color', 'rgb(255, 197, 61)');
+  await menu.selectOption({ label: 'R1 · Australian' });
+  await expect(thumb).toHaveCSS('border-top-color', 'rgb(244, 245, 247)');
+  await expect(page.getByText('After round 1', { exact: true })).toBeVisible();
+  await expect(prev).toBeDisabled();
+  await expect(page.locator('.round-track__stop').first()).toBeHidden();
 });
 
 test('replay plays race by race, with a speed control', async ({ page }) => {
@@ -73,7 +113,8 @@ test('following a driver persists and powers the followed filter', async ({ page
   await expect(page.getByText(/aren't following any teams/)).toBeVisible();
 });
 
-test('the thumb and fill line up with the selected round dot', async ({ page }) => {
+test('the thumb and fill line up with the selected round dot', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones use the round menu instead of the stops.');
   for (const round of [1, 7, 13, latest.round]) {
     await page.getByRole('button', { name: new RegExp(`^Round ${round}:`) }).click();
     await page.waitForTimeout(1000); // let the snap animation finish
@@ -90,21 +131,22 @@ test('the thumb and fill line up with the selected round dot', async ({ page }) 
   }
 });
 
-test('opens on the latest round', async ({ page }) => {
+test('opens on the latest round', async ({ page, isMobile }) => {
   await expect(page.getByText(`After round ${latest.round}`, { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: new RegExp(`^Round ${latest.round}:`) })).toHaveAttribute('aria-pressed', 'true');
+  if (isMobile) await expect(page.getByLabel('Round', { exact: true })).toHaveValue(String(latest.round - 1));
+  else await expect(page.getByRole('button', { name: new RegExp(`^Round ${latest.round}:`) })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('champion trophy appears from the clinching round onwards', async ({ page }) => {
+test('champion trophy appears from the clinching round onwards', async ({ page, isMobile }) => {
   const trophy = page.getByRole('img', { name: /Drivers' World Champion, clinched at the Mexico City Grand Prix/ });
   await expect(trophy).toHaveCount(1);
   await expect(page.getByTestId('standings-row').first()).toContainText('Antonelli');
   await expect(page.getByTestId('standings-row').first().getByRole('img', { name: /World Champion/ })).toBeVisible();
-  await page.getByRole('button', { name: /^Round 18:/ }).click();
+  await pickRound(page, isMobile, 18);
   await expect(page.getByText('After round 18', { exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: /World Champion/ })).toHaveCount(0);
   // No constructors' champion yet: that title was clinched at a later round than 19.
-  await page.getByRole('button', { name: /^Round 19:/ }).click();
+  await pickRound(page, isMobile, 19);
   await page.getByRole('button', { name: 'Constructors' }).click();
   await expect(page.getByRole('img', { name: /World Champion/ })).toHaveCount(0);
 });
@@ -118,7 +160,7 @@ test('the race name links to its track page, rising and turning red on hover', a
     await expect.poll(() => link.evaluate((el) => getComputedStyle(el).transform)).not.toBe('none');
   }
   // Picking another round changes where it goes.
-  await page.getByRole('button', { name: /^Round 6:/ }).click();
+  await pickRound(page, isMobile, 6);
   await expect(link).toHaveText('Monaco Grand Prix');
   await link.click();
   await expect(page).toHaveURL(/\/tracks\/6$/);

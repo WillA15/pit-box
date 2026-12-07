@@ -77,3 +77,9 @@
 
 /* "Following" is a toggle: an outlined button that fills in while it's on. */
 .standings__followed[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 24%, var(--surface-raised)); }
+
+/* Phones: race name, then the round picker, then the replay controls. */
+@media (max-width: 560px) {
+  .round-slider__head { display: contents; }
+  .round-slider__controls { order: 1; }
+}
