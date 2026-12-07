@@ -60,10 +60,11 @@ test('the browser back button and ours stay in step', async ({ page }) => {
 // so a late browser scroll "restore" would still be caught.
 // Scroll down and wait until the scroll has finished moving (a person reads before pressing Back).
 const scrollDown = async (page, px) => {
-  await page.mouse.wheel(0, px);
   let last = -1;
   await expect.poll(async () => {
     const y = await page.evaluate(() => Math.round(window.scrollY));
+    // Scroll again if it didn't take: a page that's still drawing can swallow it.
+    if (y <= 300 && (last === -1 || y === last)) await page.mouse.wheel(0, px);
     const still = y === last && y > 300;
     last = y;
     return still;
