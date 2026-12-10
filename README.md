@@ -11,8 +11,11 @@ This is an unofficial fan site. It is not associated with Formula 1 companies or
 ## What is on each tab
 - **Home:** the latest race result, the next race, and the championship leaders.
 - **Standings:** driver and constructor tables, with how positions changed after each race.
-- **Schedule:** every round of the season with session times shown in your own time zone.
-- **Tracks:** a card for each circuit; open one for the circuit facts, the race result and tyre stints.
+- **Schedule:** every round of the season with session times shown in your own time zone. You can
+  subscribe to the whole calendar (`/api/calendar`, which calendar apps re-check so moved sessions update
+  by themselves) or download the remaining races as a calendar file.
+- **Tracks:** a card for each circuit; open one for the circuit facts, the race result, tyre stints and a
+  link to the official F1 highlights video. A Next Track button steps through the season in order.
 - **Drivers:** a list of the grid and a profile page for each driver with season and career numbers.
 - **Constructors:** each team's season, its drivers (including mid-season changes) and results by round.
 - **News:** every story from the outlets, newest first, grouped when several cover the same thing, filterable
@@ -22,11 +25,14 @@ This is an unofficial fan site. It is not associated with Formula 1 companies or
 
 ## How data loads
 The saved snapshot in `public/data/` draws at once, so the page is never empty. At the same time the
-site asks the live API (`/api/season`, `/api/race`, `/api/news`) and replaces the snapshot when the live
-data arrives. If the snapshot has newer standings than the live reply, the snapshot is kept. While the
+site asks the live API (`/api/season`, `/api/race`, `/api/news`, `/api/highlights`) and replaces the
+snapshot when the live data arrives. If the snapshot has newer standings than the live reply, the snapshot is kept. While the
 live request is still running, the page says it is checking for newer results. If both fail, the page
 shows an error with a "Try again" button. An open tab checks again for fresh season data when you come
 back to it after more than 10 minutes.
+
+The home page is part of the main download; every other page is its own small file, fetched in the
+background once the first page has drawn, so switching tabs doesn't wait on the network.
 
 ## Install, run, test
 You need Node 22 or newer.
@@ -58,9 +64,15 @@ Authorized JavaScript origin (for example `http://localhost:5173` and the Vercel
 and redeploy. Without it, the log in box says Google sign-in isn't set up.
 
 ## Refresh the snapshot after a race
-A GitHub Actions workflow (`.github/workflows/snapshot.yml`) checks every 6 hours for new race or
-sprint results. When it finds some, it rebuilds the snapshot and pushes it to `main`, which redeploys
-the site. You can also start it with the "Run workflow" button on the Actions tab.
+A GitHub Actions workflow (`.github/workflows/snapshot.yml`) checks for new race or sprint results every
+hour from Friday to Monday (UTC) and every 6 hours the rest of the week. When it finds some, it rebuilds
+the snapshot and pushes it to `main`, which redeploys the site. With nothing new, it rechecks recent races
+whose tyre data was incomplete. You can also start it with the "Run workflow" button on the Actions tab.
+
+A second workflow (`.github/workflows/highlights.yml`) runs every hour, looks on the FORMULA 1 YouTube
+channel for highlight videos of races and sprints that finished at least 2 hours earlier, and saves any
+new ones to `public/data/highlights.json`. GitHub sometimes skips scheduled runs, so `/api/highlights`
+also looks up the past week's videos live.
 
 To refresh by hand instead:
 
@@ -86,6 +98,8 @@ fetch and cache the data.
 - A race that has no snapshot file shows "Loading" until the live request finishes, which can take several seconds.
 - Tyre and stint data comes from OpenF1 and can be missing or incomplete for some races.
 - News depends on the outlets' public feeds, so a feed that is down is simply skipped.
+- The site is built for the 2026 season: the API functions, snapshot script and page text ask for 2026,
+  so a new season needs those updated.
 
 ## Credits
 - Results, schedule and standings: [Jolpica F1 API](https://github.com/jolpica/jolpica-f1).
@@ -98,3 +112,6 @@ fetch and cache the data.
   [country-flag-emoji-polyfill](https://github.com/talkjs/country-flag-emoji-polyfill). The polyfill's
   code is MIT licensed; the Twemoji artwork in its font is used under CC BY 4.0
   (https://creativecommons.org/licenses/by/4.0/).
+
+## Copyright
+The Pit Box code is not licensed for reuse.

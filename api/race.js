@@ -10,6 +10,8 @@ export default async function handler(req, res) {
   }
   try {
     const season = await getSeasonCached(2026);
+    // A round the calendar doesn't have is a plain "not found", not an upstream failure.
+    if (!season.races.some((r) => r.round === round)) return sendJSON(res, 404, { error: 'no_such_round' });
     const race = await buildRace(season, round);
     // Missing tyres usually turn up within hours, so don't let the CDN hold on to an incomplete copy.
     const waiting = unknownStints(race) > 0 && tyresMayUpdate(season.races.find((r) => r.round === round));

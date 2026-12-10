@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSeason } from '../lib/useSeason.js';
 import { pageTitle } from '../lib/pageTitle.js';
 import BackButton from './BackButton.jsx';
@@ -110,7 +110,10 @@ export default function Layout() {
         <BackButton />
         {/* Each page eases in when you change tab (enter-only, so navigation never waits). */}
         <motion.div key={pathname.split('/')[1] || 'home'} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: 'easeOut' }}>
-          <Outlet />
+          {/* A page opened straight from a link waits here for its file; the top bar stays up. */}
+          <Suspense fallback={null}>
+            <Outlet />
+          </Suspense>
         </motion.div>
         <BackToTop />
       </main>

@@ -1,7 +1,7 @@
 {
   "name": "pit-box",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Pit Box: an unofficial F1 2026 fan site for standings, schedule, strategy and drivers.",
   "scripts": {

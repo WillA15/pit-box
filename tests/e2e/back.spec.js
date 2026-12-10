@@ -121,6 +121,7 @@ test('the home page never shows a back button', async ({ page }) => {
 
 test('back to top returns to the top of the page', async ({ page }) => {
   await page.goto('/standings'); // a long page whatever point the season is at
+  await expect(page.getByTestId('standings-row').first()).toBeVisible(); // the page has drawn
   const btn = page.getByRole('button', { name: 'Back to top' });
   await btn.scrollIntoViewIfNeeded();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
