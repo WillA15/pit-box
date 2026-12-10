@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import './FollowPrompt.css';
 
 /**
- * Shown when a "followed only" filter is picked but nothing is followed yet: points to the Pit Wall.
+ * Shown when a "followed only" filter is picked but nothing it filters by is followed yet: points to the Pit Wall.
  * `text` says what following would show on this page; closing it (button, Esc or a click outside)
  * calls onClose, which should turn the filter back off.
  */
-export default function FollowPrompt({ open, onClose, text, dismissLabel = 'Not now' }) {
+export default function FollowPrompt({ open, onClose, text, title = 'Your Pit Wall is empty', dismissLabel = 'Not now' }) {
   const ref = useRef(null);
   useEffect(() => {
     const d = ref.current;
@@ -23,7 +23,7 @@ export default function FollowPrompt({ open, onClose, text, dismissLabel = 'Not 
       onClose={() => open && onClose()}
       onClick={(e) => e.target === e.currentTarget && ref.current.close()} // a click on the backdrop
     >
-      <h2 id="follow-prompt-h">Your Pit Wall is empty</h2>
+      <h2 id="follow-prompt-h">{title}</h2>
       <p className="muted">
         {text} Tap ☆ next to anyone on the grid, or pick them on your Pit Wall.
       </p>

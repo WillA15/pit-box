@@ -108,9 +108,12 @@ test('following a driver persists and powers the followed filter', async ({ page
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByTestId('standings-row')).toHaveCount(1);
   await expect(page.getByTestId('standings-row')).toContainText('Lando Norris');
-  // Constructors list has its own bookmarks: none yet.
+  // Constructors list has its own bookmarks: none yet, so the filter goes off and the popup opens.
   await page.getByRole('button', { name: 'Constructors' }).click();
-  await expect(page.getByText(/aren't following any teams/)).toBeVisible();
+  await expect(page.locator('p.panel', { hasText: /aren't following any teams/ })).toBeVisible();
+  await filter.click(); // turn it off
+  await filter.click();
+  await expect(page.getByRole('dialog', { name: "You aren't following any teams yet" })).toBeVisible();
 });
 
 test('the thumb and fill line up with the selected round dot', async ({ page, isMobile }) => {
@@ -226,4 +229,17 @@ test('Following with nothing followed opens the Pit Wall popup', async ({ page }
   await filter.click();
   await dialog.getByRole('link', { name: 'Build your Pit Wall' }).click();
   await expect(page).toHaveURL(/\/pit-wall$/);
+});
+
+test('Following drivers with only a team followed opens the popup', async ({ page }) => {
+  await page.goto('/standings?view=constructors');
+  await page.getByTestId('standings-row').first().locator('.follow-star').click();
+  await page.getByRole('button', { name: 'Drivers' }).click();
+  await expect(page.getByTestId('standings-row')).toHaveCount(driverCount);
+  const filter = page.getByRole('button', { name: 'Following', exact: true });
+  await filter.click();
+  const dialog = page.getByRole('dialog', { name: "You aren't following any drivers yet" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Show everyone' }).click();
+  await expect(filter).toHaveAttribute('aria-pressed', 'false');
 });

@@ -195,8 +195,8 @@ function StandingsBody({ season }) {
           type="button"
           className="btn btn--outline btn--sm standings__followed"
           aria-pressed={onlyFollowed}
-          // With nothing followed at all, point to the Pit Wall instead of showing an empty list.
-          onClick={() => (onlyFollowed ? setOnlyFollowed(false) : bm.count === 0 ? setAskToFollow(true) : setOnlyFollowed(true))}
+          // With nothing followed in this list (drivers or teams), point to the Pit Wall instead of showing an empty list.
+          onClick={() => (onlyFollowed ? setOnlyFollowed(false) : followed.length === 0 ? setAskToFollow(true) : setOnlyFollowed(true))}
         >
           Following
         </button>
@@ -204,7 +204,8 @@ function StandingsBody({ season }) {
       <FollowPrompt
         open={askToFollow}
         onClose={() => setAskToFollow(false)}
-        text="Follow drivers and teams to filter the standings down to them."
+        title={bm.count === 0 ? 'Your Pit Wall is empty' : `You aren't following any ${bmKind} yet`}
+        text={`Follow ${bmKind} to filter the ${kind === 'drivers' ? 'drivers' : 'constructors'}' standings down to them.`}
         dismissLabel="Show everyone"
       />
 
