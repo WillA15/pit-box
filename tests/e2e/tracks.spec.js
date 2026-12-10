@@ -206,3 +206,25 @@ test('after the race, before results, the page says when to expect them', async 
   await page.goto(`/tracks/${next.round}?now=${after}`);
   await expect(page.getByTestId('weekend-panel')).toContainText('Official results usually appear 1–3 hours after the chequered flag');
 });
+
+test('top-right Next track button goes to the following round, and is gone on the last round', async ({ page }) => {
+  await page.goto('/tracks/19');
+  const nextBtn = page.getByRole('link', { name: 'Next Track', exact: true });
+  await expect(nextBtn).toBeVisible();
+  await expect(nextBtn).toHaveClass(/btn--outline/);
+  await nextBtn.click();
+  await expect(page).toHaveURL(/\/tracks\/20$/);
+  await page.goto('/tracks/23');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Next Track', exact: true })).toHaveCount(0);
+});
+
+test('every track except the last has a Next Track button', async ({ page }) => {
+  for (let round = 1; round <= 23; round += 1) {
+    await page.goto(`/tracks/${round}`);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const btn = page.getByRole('link', { name: 'Next Track', exact: true });
+    if (round < 23) await expect(btn, `round ${round}`).toHaveAttribute('href', `/tracks/${round + 1}`);
+    else await expect(btn, 'last round').toHaveCount(0);
+  }
+});

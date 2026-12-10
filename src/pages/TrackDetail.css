@@ -1,3 +1,5 @@
+.track__topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.track__next { margin-left: auto; }
 .track__crumbs { font-size: 0.85rem; color: var(--muted); }
 .track__crumbs a { color: var(--muted); }
 .track__head { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 12px; }

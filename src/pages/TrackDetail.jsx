@@ -47,17 +47,27 @@ function TrackBody({ season, race }) {
   const now = getNow();
   const state = raceState(race, now);
   const hasResults = race.status === 'completed' || race.sprintResults.length > 0;
-  const prev = season.races.find((r) => r.round === race.round - 1);
-  const next = season.races.find((r) => r.round === race.round + 1);
+  // Neighbouring races in calendar order, so a skipped round number never hides the buttons.
+  const byRound = [...season.races].sort((a, b) => a.round - b.round);
+  const at = byRound.findIndex((r) => r.round === race.round);
+  const prev = byRound[at - 1];
+  const next = byRound[at + 1];
   const winner = podium(race)[0];
 
   return (
     <section className="page track">
-      <nav className="track__crumbs" aria-label="Breadcrumb">
-        <Link to="/tracks">Tracks</Link>
-        <span aria-hidden="true"> / </span>
-        <span>Round {race.round}</span>
-      </nav>
+      <div className="track__topbar">
+        <nav className="track__crumbs" aria-label="Breadcrumb">
+          <Link to="/tracks">Tracks</Link>
+          <span aria-hidden="true"> / </span>
+          <span>Round {race.round}</span>
+        </nav>
+        {next && (
+          <Link className="btn btn--outline btn--sm track__next" to={`/tracks/${next.round}`} title={`R${next.round} ${next.name}`}>
+            Next Track
+          </Link>
+        )}
+      </div>
 
       <header className="track__head">
         <div>
